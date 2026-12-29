@@ -160,7 +160,7 @@ export default async function InicioPage() {
             alt=""
             fill
             priority
-            sizes="(min-width: 1024px) 400px, 100vw"
+            sizes="(min-width: 1024px) 460px, 100vw"
             className="object-cover object-top"
           />
           <div className="absolute inset-0 bg-timba-navy-dark/55 mix-blend-multiply" />
@@ -185,7 +185,7 @@ export default async function InicioPage() {
               <div className="flex items-center justify-center gap-7">
                 <div className="flex w-24 flex-col items-center gap-2">
                   <Image
-                    src="/escudo-card.png"
+                    src="/escudo-card.webp"
                     alt="Escudo La Timba FC"
                     width={64}
                     height={64}

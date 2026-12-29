@@ -40,7 +40,7 @@ export default async function PlantelPage() {
         {grupos.map(([nombreGrupo, jugadoresGrupo]) => (
           <div key={nombreGrupo}>
             <p className={`${eyebrowClass} mb-3`}>{nombreGrupo}</p>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5">
               {jugadoresGrupo.map((j) => (
                 <Link
                   key={j.id}
@@ -49,7 +49,7 @@ export default async function PlantelPage() {
                 >
                   <div className="relative h-20 w-20 overflow-hidden rounded-full bg-timba-navy/10">
                     {j.foto_url ? (
-                      <Image src={j.foto_url} alt={nombreCompleto(j)} fill className="object-cover" />
+                      <Image src={j.foto_url} alt={nombreCompleto(j)} fill sizes="80px" className="object-cover" />
                     ) : (
                       <div className="flex h-full w-full items-center justify-center text-2xl font-bold text-timba-navy/30">
                         {j.numero ?? "?"}

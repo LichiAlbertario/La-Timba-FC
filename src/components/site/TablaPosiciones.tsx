@@ -20,18 +20,20 @@ export function TablaPosiciones({ filas, compacta = false }: { filas: TablaPosic
   const columnas = COLUMNAS.filter((c) =>
     compacta ? c.key === "pj" || c.key === "dg" : !(sinGoles && (c.key === "gf" || c.key === "gc")),
   );
-  const celda = compacta ? "px-1.5 py-1.5" : "px-2 py-2";
+  const celda = compacta ? "px-1.5 py-1.5" : "px-1 py-2 sm:px-2";
   // Con tres columnas angostas no entra todo: se prioriza el nombre del equipo.
-  const secundaria = compacta ? "lg:max-xl:hidden" : "";
+  // En el celular la tabla completa deja GF y GC afuera (esta la diferencia) para que se vean los puntos.
+  const ocultaEn = (key: string) =>
+    compacta ? "lg:max-xl:hidden" : key === "gf" || key === "gc" ? "max-sm:hidden" : "";
 
   return (
-    <table className={`w-full text-sm ${compacta ? "" : "min-w-[560px]"}`}>
+    <table className={`w-full text-sm ${compacta ? "" : "max-sm:text-[13px] sm:min-w-[560px]"}`}>
       <thead>
         <tr className={tableHeadClass}>
           <th className={celda}>#</th>
           <th className={celda}>Equipo</th>
           {columnas.map((c) => (
-            <th key={c.key} className={`${celda} ${secundaria} text-center`}>
+            <th key={c.key} className={`${celda} ${ocultaEn(c.key)} text-center`}>
               {c.titulo}
             </th>
           ))}
@@ -45,14 +47,14 @@ export function TablaPosiciones({ filas, compacta = false }: { filas: TablaPosic
             className={`border-t border-black/5 ${esLaTimba(f.equipo_nombre) ? highlightRowClass : "text-black/70"}`}
           >
             <td className={`${celda} tabular-nums`}>{i + 1}</td>
-            <td className={`${celda} ${compacta ? "w-full max-w-0" : ""}`}>
+            <td className={`${celda} ${compacta ? "w-full max-w-0" : "max-sm:w-full max-sm:max-w-0"}`}>
               <span className="flex items-center gap-2">
                 <EscudoRival nombre={f.equipo_nombre} escudoUrl={f.escudo_url} size={compacta ? 20 : 26} />
-                <span className={compacta ? "truncate" : ""}>{f.equipo_nombre}</span>
+                <span className={compacta ? "truncate" : "max-sm:truncate"}>{f.equipo_nombre}</span>
               </span>
             </td>
             {columnas.map((c) => (
-              <td key={c.key} className={`${celda} ${secundaria} text-center tabular-nums`}>
+              <td key={c.key} className={`${celda} ${ocultaEn(c.key)} text-center tabular-nums`}>
                 {f[c.key]}
               </td>
             ))}

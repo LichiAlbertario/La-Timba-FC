@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+import { createPublicClient } from "@/lib/supabase/publico";
 import { hoyArgentina } from "@/lib/format";
 import type {
   CamisetaEscudo,
@@ -13,35 +13,40 @@ import type {
   Torneo,
 } from "@/types/database";
 
+/** Un id mal escrito en la URL es un "no encontrado", no un error de la base. */
+const esUuid = (id: string) => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id);
+
 function masRecientePrimero(a: Partido, b: Partido): number {
   return b.fecha.localeCompare(a.fecha) || (b.hora ?? "").localeCompare(a.hora ?? "");
 }
 
 export async function getTorneos(): Promise<Torneo[]> {
-  const supabase = await createClient();
+  const supabase = createPublicClient();
   const { data } = await supabase
     .from("torneos")
     .select("*")
-    .order("fecha_inicio", { ascending: false });
+    .order("fecha_inicio", { ascending: false })
+    .throwOnError();
   return data ?? [];
 }
 
 export async function getTorneoActivo(): Promise<Torneo | null> {
-  const supabase = await createClient();
+  const supabase = createPublicClient();
   const { data } = await supabase
     .from("torneos")
     .select("*")
     .eq("activo", true)
     .order("fecha_inicio", { ascending: false })
     .limit(1)
-    .maybeSingle();
+    .maybeSingle()
+    .throwOnError();
   return data;
 }
 
 export async function getProximoPartido(
   torneoId?: string | null,
 ): Promise<Partido | null> {
-  const supabase = await createClient();
+  const supabase = createPublicClient();
   const hoy = hoyArgentina();
   let query = supabase
     .from("partidos")
@@ -54,12 +59,12 @@ export async function getProximoPartido(
 
   if (torneoId) query = query.eq("torneo_id", torneoId);
 
-  const { data } = await query.maybeSingle();
+  const { data } = await query.maybeSingle().throwOnError();
   return data;
 }
 
 export async function getFixture(torneoId?: string | null): Promise<Partido[]> {
-  const supabase = await createClient();
+  const supabase = createPublicClient();
   const hoy = hoyArgentina();
   let query = supabase
     .from("partidos")
@@ -71,12 +76,12 @@ export async function getFixture(torneoId?: string | null): Promise<Partido[]> {
 
   if (torneoId) query = query.eq("torneo_id", torneoId);
 
-  const { data } = await query;
+  const { data } = await query.throwOnError();
   return data ?? [];
 }
 
 export async function getResultados(torneoId?: string | null): Promise<Partido[]> {
-  const supabase = await createClient();
+  const supabase = createPublicClient();
   let query = supabase
     .from("partidos")
     .select("*")
@@ -86,13 +91,14 @@ export async function getResultados(torneoId?: string | null): Promise<Partido[]
 
   if (torneoId) query = query.eq("torneo_id", torneoId);
 
-  const { data } = await query;
+  const { data } = await query.throwOnError();
   return data ?? [];
 }
 
 export async function getPartidoPorId(id: string): Promise<Partido | null> {
-  const supabase = await createClient();
-  const { data } = await supabase.from("partidos").select("*").eq("id", id).maybeSingle<Partido>();
+  if (!esUuid(id)) return null;
+  const supabase = createPublicClient();
+  const { data } = await supabase.from("partidos").select("*").eq("id", id).maybeSingle<Partido>().throwOnError();
   return data;
 }
 
@@ -107,28 +113,30 @@ export async function getEventosPorPartidos(
   partidoIds: string[],
 ): Promise<EventoPartido[]> {
   if (partidoIds.length === 0) return [];
-  const supabase = await createClient();
+  const supabase = createPublicClient();
   const { data } = await supabase
     .from("eventos_partido")
     .select("*")
-    .in("partido_id", partidoIds);
+    .in("partido_id", partidoIds)
+    .throwOnError();
   return data ?? [];
 }
 
 export async function getJugadores(soloActivos = true): Promise<Jugador[]> {
-  const supabase = await createClient();
+  const supabase = createPublicClient();
   let query = supabase.from("jugadores").select("*").order("numero", {
     ascending: true,
     nullsFirst: false,
   });
   if (soloActivos) query = query.eq("activo", true);
-  const { data } = await query;
+  const { data } = await query.throwOnError();
   return data ?? [];
 }
 
 export async function getJugadorPorId(id: string): Promise<Jugador | null> {
-  const supabase = await createClient();
-  const { data } = await supabase.from("jugadores").select("*").eq("id", id).maybeSingle<Jugador>();
+  if (!esUuid(id)) return null;
+  const supabase = createPublicClient();
+  const { data } = await supabase.from("jugadores").select("*").eq("id", id).maybeSingle<Jugador>().throwOnError();
   return data;
 }
 
@@ -152,14 +160,15 @@ export interface EstadisticasDeJugador {
 }
 
 export async function getEstadisticasDeJugador(jugadorId: string): Promise<EstadisticasDeJugador> {
-  const supabase = await createClient();
+  const supabase = createPublicClient();
 
   const [{ data: eventos }, { data: formacionesJugador }] = await Promise.all([
-    supabase.from("eventos_partido").select("*, partido:partidos(*)").eq("jugador_id", jugadorId),
+    supabase.from("eventos_partido").select("*, partido:partidos(*)").eq("jugador_id", jugadorId).throwOnError(),
     supabase
       .from("formacion_jugadores")
       .select("formacion:formaciones(partido_id)")
-      .eq("jugador_id", jugadorId),
+      .eq("jugador_id", jugadorId)
+      .throwOnError(),
   ]);
 
   const eventosTyped = (eventos ?? []) as unknown as (EventoPartido & { partido: Partido | null })[];
@@ -181,7 +190,8 @@ export async function getEstadisticasDeJugador(jugadorId: string): Promise<Estad
       .from("partidos")
       .select("*")
       .in("id", idsDeFormacion)
-      .eq("estado", "jugado");
+      .eq("estado", "jugado")
+      .throwOnError();
     for (const p of partidosDeFormacion ?? []) partidosPorId.set(p.id, p);
   }
 
@@ -213,7 +223,7 @@ export async function getEstadisticasDeJugador(jugadorId: string): Promise<Estad
 export async function getTablaPosiciones(
   torneoId?: string | null,
 ): Promise<TablaPosicionFila[]> {
-  const supabase = await createClient();
+  const supabase = createPublicClient();
   let query = supabase
     .from("tabla_posiciones")
     .select("*")
@@ -224,25 +234,25 @@ export async function getTablaPosiciones(
 
   if (torneoId) query = query.eq("torneo_id", torneoId);
 
-  const { data } = await query;
+  const { data } = await query.throwOnError();
   return data ?? [];
 }
 
 export async function getEstadisticasJugadores(
   torneoId?: string | null,
 ): Promise<EstadisticaJugador[]> {
-  const supabase = await createClient();
+  const supabase = createPublicClient();
 
   let partidosQuery = supabase.from("partidos").select("id").eq("estado", "jugado");
   if (torneoId) partidosQuery = partidosQuery.eq("torneo_id", torneoId);
-  const { data: partidos } = await partidosQuery;
+  const { data: partidos } = await partidosQuery.throwOnError();
   const partidoIds = (partidos ?? []).map((p) => p.id);
   const partidoIdsSet = new Set(partidoIds);
 
   const [{ data: jugadores }, eventos, { data: formacionFilas }] = await Promise.all([
-    supabase.from("jugadores").select("*").order("numero", { ascending: true }),
+    supabase.from("jugadores").select("*").order("numero", { ascending: true }).throwOnError(),
     getEventosPorPartidos(partidoIds),
-    supabase.from("formacion_jugadores").select("jugador_id, formacion:formaciones(partido_id)"),
+    supabase.from("formacion_jugadores").select("jugador_id, formacion:formaciones(partido_id)").throwOnError(),
   ]);
 
   const base = new Map<string, EstadisticaJugador>();
@@ -312,10 +322,11 @@ export interface FormacionConPartido {
 
 /** Formaciones con al menos un titular cargado, de la mas reciente a la mas antigua. */
 export async function getFormaciones(torneoId?: string | null): Promise<FormacionConPartido[]> {
-  const supabase = await createClient();
+  const supabase = createPublicClient();
   const { data } = await supabase
     .from("formaciones")
-    .select("id, esquema, partido:partidos(*), jugadores:formacion_jugadores(posicion_slot, titular, jugador:jugadores(*))");
+    .select("id, esquema, partido:partidos(*), jugadores:formacion_jugadores(posicion_slot, titular, jugador:jugadores(*))")
+    .throwOnError();
 
   const filas = (data ?? []) as unknown as {
     id: string;
@@ -341,19 +352,21 @@ export async function getFormacionDePartido(partidoId: string): Promise<{
   titulares: { slot: string; jugador: Jugador }[];
   suplentes: Jugador[];
 }> {
-  const supabase = await createClient();
+  const supabase = createPublicClient();
   const { data: formacion } = await supabase
     .from("formaciones")
     .select("*")
     .eq("partido_id", partidoId)
-    .maybeSingle<Formacion>();
+    .maybeSingle<Formacion>()
+    .throwOnError();
 
   if (!formacion) return { formacion: null, titulares: [], suplentes: [] };
 
   const { data: filas } = await supabase
     .from("formacion_jugadores")
     .select("posicion_slot, titular, jugador:jugadores(*)")
-    .eq("formacion_id", formacion.id);
+    .eq("formacion_id", formacion.id)
+    .throwOnError();
 
   const filasTyped = (filas ?? []) as unknown as {
     posicion_slot: string;
@@ -371,25 +384,27 @@ export async function getFormacionDePartido(partidoId: string): Promise<{
 }
 
 export async function getRivales(): Promise<Rival[]> {
-  const supabase = await createClient();
-  const { data } = await supabase.from("rivales").select("*").order("nombre", { ascending: true });
+  const supabase = createPublicClient();
+  const { data } = await supabase.from("rivales").select("*").order("nombre", { ascending: true }).throwOnError();
   return data ?? [];
 }
 
 export async function getCamisetasEscudos(): Promise<CamisetaEscudo[]> {
-  const supabase = await createClient();
+  const supabase = createPublicClient();
   const { data } = await supabase
     .from("camisetas_escudos")
     .select("*")
-    .order("orden", { ascending: true });
+    .order("orden", { ascending: true })
+    .throwOnError();
   return data ?? [];
 }
 
 export async function getInstagramPosts(): Promise<InstagramPost[]> {
-  const supabase = await createClient();
+  const supabase = createPublicClient();
   const { data } = await supabase
     .from("instagram_posts")
     .select("*")
-    .order("fecha", { ascending: false });
+    .order("fecha", { ascending: false })
+    .throwOnError();
   return data ?? [];
 }

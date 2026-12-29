@@ -10,6 +10,11 @@ import { cardClass, displayTitleClass, eyebrowClass, tableHeadClass } from "@/li
 import { formatFechaCorta, nombreCompleto } from "@/lib/format";
 import type { Jugador } from "@/types/database";
 
+/** Cada pagina se arma en la primera visita y queda guardada. */
+export function generateStaticParams() {
+  return [];
+}
+
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const partido = await getPartidoPorId(id);
@@ -82,7 +87,7 @@ export default async function ResultadoPage({ params }: { params: Promise<{ id: 
 
   const escudoTimba = (
     <div className="flex flex-col items-center gap-2 text-center">
-      <Image src="/escudo-card.png" alt="" width={64} height={64} unoptimized className="rounded-full" />
+      <Image src="/escudo-card.webp" alt="" width={64} height={64} unoptimized className="rounded-full" />
       <span className="font-semibold text-timba-navy-dark">La Timba</span>
     </div>
   );

@@ -15,10 +15,10 @@ export function TablaBalances({
   const num = "px-2 py-2 text-center tabular-nums";
   return (
     <div className="-mx-2 overflow-x-auto px-2">
-      <table className="w-full min-w-[520px] text-sm">
+      <table className="w-full min-w-[400px] text-sm sm:min-w-[520px]">
         <thead>
           <tr className={tableHeadClass}>
-            <th className="py-2 pr-2">{titulo}</th>
+            <th className="sticky left-0 z-10 bg-white py-2 pr-2">{titulo}</th>
             {["PJ", "PG", "PE", "PP", "GF", "GC", "Efect."].map((c) => (
               <th key={c} className="px-2 py-2 text-center">
                 {c}
@@ -29,7 +29,7 @@ export function TablaBalances({
         <tbody>
           {filas.map((f) => (
             <tr key={f.clave} className="border-t border-black/5 text-black/70">
-              <td className="py-2 pr-2 font-semibold text-timba-navy-dark">
+              <td className="sticky left-0 z-10 min-w-36 bg-white py-2 pr-2 font-semibold text-timba-navy-dark">
                 {hrefDe ? (
                   <Link href={hrefDe(f)} className="hover:underline">
                     {f.nombre}

@@ -24,7 +24,7 @@ export default async function FormacionesPage({
     <div>
       <PageHeader eyebrow={nombreTorneo.get(torneoId) ?? "Todos los torneos"} title="Formaciones" />
 
-      <div className="mb-6 flex flex-wrap gap-2">
+      <div className="mb-6 flex flex-col gap-2 md:flex-row md:flex-wrap">
         <TorneoFilter torneos={torneos} seleccionado={torneoId} />
         <FiltroSelect
           param="modalidad"
@@ -38,7 +38,7 @@ export default async function FormacionesPage({
         />
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
         {formaciones.map(({ id, esquema, partido, titulares }) => {
           const modalidadPartido = modalidadDe(esquema);
           const jugado = partido.estado === "jugado";

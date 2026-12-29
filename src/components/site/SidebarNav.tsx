@@ -41,7 +41,7 @@ export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
             key={href}
             href={href}
             onClick={onNavigate}
-            className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition ${
+            className={`flex items-center gap-3 rounded-lg px-3 py-2.5 max-md:py-3 text-sm font-medium transition ${
               active
                 ? "bg-timba-navy/[0.08] text-timba-navy-dark"
                 : "text-black/60 hover:bg-timba-blue/15 hover:font-bold hover:text-timba-navy"
@@ -63,7 +63,7 @@ export function FotosLink({ onNavigate }: { onNavigate?: () => void }) {
       target="_blank"
       rel="noopener noreferrer"
       onClick={onNavigate}
-      className="flex items-center gap-3 rounded-lg bg-timba-gold/15 px-3 py-2.5 text-sm font-semibold text-timba-navy-dark transition hover:bg-timba-gold/25"
+      className="flex items-center gap-3 rounded-lg bg-timba-gold/15 px-3 py-2.5 max-md:py-3 text-sm font-semibold text-timba-navy-dark transition hover:bg-timba-gold/25"
     >
       <Images size={18} strokeWidth={1.75} className="text-timba-gold" />
       Fotos

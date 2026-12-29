@@ -51,7 +51,7 @@ export default async function ResultadosPage({
         meta={`${partidos.length} ${partidos.length === 1 ? "partido" : "partidos"}`}
       />
 
-      <div className="mb-6 flex flex-wrap gap-2">
+      <div className="mb-6 grid grid-cols-2 gap-2 max-md:[&>:nth-child(-n+2)]:col-span-2 md:flex md:flex-wrap">
         <TorneoFilter torneos={torneos} seleccionado={torneoId} />
         <FiltroSelect
           param="orden"

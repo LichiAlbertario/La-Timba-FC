@@ -21,6 +21,7 @@ export function FiltroSelect({
   const [pendiente, startTransition] = useTransition();
 
   return (
+    // Letra de 16px en el celular: con menos, el iPhone hace zoom al tocarlo.
     <select
       aria-label={etiqueta}
       value={valor}
@@ -31,7 +32,7 @@ export function FiltroSelect({
         const query = params.toString();
         startTransition(() => router.push(query ? `${pathname}?${query}` : pathname, { scroll: false }));
       }}
-      className={`max-w-full rounded-lg border border-black/10 bg-white px-3 py-2 text-sm text-timba-navy-dark transition hover:border-timba-blue ${
+      className={`min-h-11 w-full max-w-full text-ellipsis rounded-lg border border-black/10 bg-white px-3 py-2 text-base md:min-h-0 md:w-auto md:text-sm text-timba-navy-dark transition hover:border-timba-blue ${
         pendiente ? "opacity-50" : ""
       }`}
     >

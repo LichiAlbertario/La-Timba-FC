@@ -69,7 +69,7 @@ export default async function PosicionesPage({
       ) : (
         <div className="flex flex-col gap-6">
           {Array.from(zonas, ([zona, filasZona]) => (
-            <div key={zona} className={`${cardClass} overflow-x-auto`}>
+            <div key={zona} className={`${cardClass} overflow-x-auto max-sm:px-4`}>
               {zonas.size > 1 && (
                 <p className="mb-3 text-sm font-semibold uppercase tracking-wide text-black/50">{zona}</p>
               )}

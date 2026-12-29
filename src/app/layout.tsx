@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Oswald } from "next/font/google";
 import "./globals.css";
 
@@ -10,6 +10,7 @@ const geistSans = Geist({
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
+  preload: false, // solo se usa en el admin
 });
 
 const oswald = Oswald({
@@ -21,7 +22,10 @@ const oswald = Oswald({
 export const metadata: Metadata = {
   title: "La Timba FC",
   description: "Redoblo la apuesta por este amor.",
+  appleWebApp: { title: "La Timba" }, // nombre del icono al agregarla al inicio del iPhone
 };
+
+export const viewport: Viewport = { themeColor: "#ffffff" };
 
 export default function RootLayout({
   children,

@@ -28,14 +28,14 @@ export function AdminMobileNav() {
           type="button"
           onClick={() => setOpen(true)}
           aria-label="Abrir menú"
-          className="rounded-lg p-2 text-timba-navy-dark hover:bg-timba-blue/15"
+          className="-mr-2 flex h-11 w-11 items-center justify-center rounded-lg text-timba-navy-dark hover:bg-timba-blue/15"
         >
           <Menu size={22} />
         </button>
       </header>
 
       {open && (
-        <div className="fixed inset-0 z-40 md:hidden">
+        <div data-menu-abierto className="fixed inset-0 z-40 md:hidden">
           <button
             type="button"
             aria-label="Cerrar menú"
@@ -54,7 +54,7 @@ export function AdminMobileNav() {
                 type="button"
                 onClick={() => setOpen(false)}
                 aria-label="Cerrar menú"
-                className="rounded-lg p-2 text-timba-navy-dark hover:bg-timba-blue/15"
+                className="-mr-2 flex h-11 w-11 items-center justify-center rounded-lg text-timba-navy-dark hover:bg-timba-blue/15"
               >
                 <X size={20} />
               </button>

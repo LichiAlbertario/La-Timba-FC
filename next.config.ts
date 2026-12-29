@@ -11,6 +11,8 @@ const nextConfig: NextConfig = {
     },
   },
   images: {
+    // Cada foto subida tiene un nombre unico: se puede guardar un mes sin riesgo de verla vieja.
+    minimumCacheTTL: 60 * 60 * 24 * 31,
     remotePatterns: [
       { protocol: "https", hostname: "*.supabase.co", pathname: "/storage/v1/object/public/**" },
       // Escudos de equipos que vienen del sync con la plataforma de la liga (iBaires / Todo Torneos).

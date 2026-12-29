@@ -63,7 +63,7 @@ export function TablaEstadisticasCompleta({ jugadores }: { jugadores: Estadistic
       <table className="w-full min-w-[560px] text-sm">
         <thead>
           <tr>
-            <th className="pb-2 pr-2 text-left text-xs font-semibold uppercase tracking-wide text-black/40">
+            <th className="sticky left-0 z-10 bg-white pb-2 pr-2 text-left text-xs font-semibold uppercase tracking-wide text-black/40">
               Jugador
             </th>
             {columnas.map((col) => {
@@ -73,7 +73,7 @@ export function TablaEstadisticasCompleta({ jugadores }: { jugadores: Estadistic
                   <button
                     type="button"
                     onClick={() => alternarOrden(col.key)}
-                    className={`inline-flex items-center gap-0.5 whitespace-nowrap text-xs font-semibold uppercase tracking-wide transition-colors ${
+                    className={`inline-flex min-h-9 items-center gap-0.5 whitespace-nowrap text-xs font-semibold uppercase tracking-wide transition-colors ${
                       activo ? "text-timba-navy" : "text-black/40 hover:text-timba-blue-dark"
                     }`}
                   >
@@ -90,18 +90,18 @@ export function TablaEstadisticasCompleta({ jugadores }: { jugadores: Estadistic
         <tbody className="divide-y divide-black/5">
           {ordenados.map((j) => (
             <tr key={j.jugador_id}>
-              <td className="py-2 pr-2">
+              <td className="sticky left-0 z-10 bg-white py-2 pr-2">
                 <Link href={`/plantel/${j.jugador_id}`} className="group flex items-center gap-2">
                   <div className="relative h-7 w-7 shrink-0 overflow-hidden rounded-full bg-timba-navy/10">
                     {j.foto_url ? (
-                      <Image src={j.foto_url} alt={nombreCompleto(j)} fill className="object-cover" />
+                      <Image src={j.foto_url} alt={nombreCompleto(j)} fill sizes="28px" className="object-cover" />
                     ) : (
                       <div className="flex h-full w-full items-center justify-center text-[10px] font-bold text-timba-navy/40">
                         {`${j.nombre[0] ?? ""}${j.apellido[0] ?? ""}`.toUpperCase()}
                       </div>
                     )}
                   </div>
-                  <span className="whitespace-nowrap font-semibold text-timba-navy-dark transition-colors group-hover:text-timba-navy">
+                  <span className="max-w-32 truncate font-semibold sm:max-w-none text-timba-navy-dark transition-colors group-hover:text-timba-navy">
                     {nombreCompleto(j)}
                   </span>
                 </Link>

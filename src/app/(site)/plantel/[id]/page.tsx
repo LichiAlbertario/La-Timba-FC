@@ -6,6 +6,11 @@ import { PageHeader } from "@/components/site/PageHeader";
 import { cardClass, eyebrowClass } from "@/lib/site-ui";
 import { formatFechaCorta, nombreCompleto } from "@/lib/format";
 
+/** Cada pagina se arma en la primera visita y queda guardada. */
+export function generateStaticParams() {
+  return [];
+}
+
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const jugador = await getJugadorPorId(id);
@@ -35,7 +40,7 @@ export default async function JugadorPage({ params }: { params: Promise<{ id: st
       <div className={`${cardClass} mb-6 flex items-center gap-4`}>
         <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-full bg-timba-navy/10">
           {jugador.foto_url ? (
-            <Image src={jugador.foto_url} alt={nombreCompleto(jugador)} fill className="object-cover" />
+            <Image src={jugador.foto_url} alt={nombreCompleto(jugador)} fill sizes="96px" className="object-cover" />
           ) : (
             <div className="flex h-full w-full items-center justify-center text-3xl font-bold text-timba-navy/30">
               {jugador.numero ?? "?"}

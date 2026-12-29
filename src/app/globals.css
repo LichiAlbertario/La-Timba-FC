@@ -40,6 +40,11 @@ body {
   font-family: var(--font-sans), Arial, Helvetica, sans-serif;
 }
 
+/* Con el menu del celular abierto, la pagina de atras no se mueve. */
+html:has([data-menu-abierto]) {
+  overflow: hidden;
+}
+
 ::selection {
   background: var(--color-timba-gold);
   color: var(--color-timba-navy-dark);
