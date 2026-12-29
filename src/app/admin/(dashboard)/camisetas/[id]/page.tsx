@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import type { CamisetaEscudo } from "@/types/database";
 import { updateCamisetaEscudo } from "../actions";
 import { Aviso } from "@/components/admin/Aviso";
+import { ImagenInput } from "@/components/admin/ImagenInput";
 import { SubmitButton } from "@/components/admin/SubmitButton";
 import { cardClass, inputClass, labelClass } from "@/lib/admin-ui";
 
@@ -63,7 +64,7 @@ export default async function EditarCamisetaEscudoPage({
 
         <div className="flex flex-col gap-1">
           <label className={labelClass} htmlFor="imagen">Cambiar imagen</label>
-          <input id="imagen" name="imagen" type="file" accept="image/*" className="text-sm" />
+          <ImagenInput id="imagen" name="imagen" />
         </div>
 
         <SubmitButton>Guardar cambios</SubmitButton>

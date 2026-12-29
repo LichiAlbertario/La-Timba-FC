@@ -6,6 +6,7 @@ import { createCamisetaEscudo, deleteCamisetaEscudo } from "./actions";
 import { Aviso } from "@/components/admin/Aviso";
 import { Desplegable } from "@/components/admin/Desplegable";
 import { ConfirmSubmitButton } from "@/components/admin/ConfirmSubmitButton";
+import { ImagenInput } from "@/components/admin/ImagenInput";
 import { SubmitButton } from "@/components/admin/SubmitButton";
 import {
   cardClass,
@@ -61,7 +62,7 @@ export default async function CamisetasAdminPage({
 
           <div className="flex flex-col gap-1">
             <label className={labelClass} htmlFor="imagen">Imagen</label>
-            <input id="imagen" name="imagen" type="file" accept="image/*" required className="text-sm" />
+            <ImagenInput id="imagen" name="imagen" required />
           </div>
 
           <SubmitButton>Agregar</SubmitButton>

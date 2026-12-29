@@ -8,7 +8,7 @@ import { AdminMobileNav } from "@/components/admin/AdminMobileNav";
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-screen w-full bg-[#f5f6fa]">
-      <aside className="sticky top-0 hidden h-screen w-72 shrink-0 flex-col gap-8 border-r border-black/[0.06] bg-white px-6 py-8 md:flex">
+      <aside className="sticky top-0 hidden h-screen w-72 shrink-0 flex-col gap-8 overflow-y-auto border-r border-black/[0.06] bg-white px-6 py-8 md:flex">
         <Link href="/admin" className="flex flex-col items-center gap-2 text-center">
           <Image
             src="/escudo.jpg"

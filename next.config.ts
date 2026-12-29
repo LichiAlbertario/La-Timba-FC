@@ -4,8 +4,8 @@ const nextConfig: NextConfig = {
   experimental: {
     // Las Server Actions (subida de fotos/escudos/camisetas) por defecto
     // limitan el body a 1MB, y una foto en PNG sin comprimir lo supera
-    // facil (a diferencia de un JPG). Subimos el limite para admitir fotos
-    // de celular en cualquier formato.
+    // facil (a diferencia de un JPG). Vercel igual corta en 4,5 MB: las que
+    // pesan mas se achican en el navegador (ver ImagenInput).
     serverActions: {
       bodySizeLimit: "10mb",
     },

@@ -7,7 +7,9 @@ import { createClient } from "@/lib/supabase/server";
 export async function login(formData: FormData) {
   const email = String(formData.get("email") ?? "");
   const password = String(formData.get("password") ?? "");
-  const next = String(formData.get("next") ?? "/admin");
+  // Solo rutas del admin: "next" viene en la URL y podria apuntar a otro sitio.
+  const pedida = String(formData.get("next") ?? "");
+  const next = pedida.startsWith("/admin/") ? pedida : "/admin";
 
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
@@ -17,7 +19,7 @@ export async function login(formData: FormData) {
   }
 
   revalidatePath("/admin", "layout");
-  redirect(next || "/admin");
+  redirect(next);
 }
 
 export async function logout() {

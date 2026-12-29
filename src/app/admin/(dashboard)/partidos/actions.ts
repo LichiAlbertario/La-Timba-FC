@@ -71,9 +71,18 @@ export async function updatePartido(id: string, formData: FormData) {
   const hora = String(formData.get("hora") ?? "") || null;
   const rival = String(formData.get("rival") ?? "").trim();
   const condicion = String(formData.get("condicion") ?? "local");
-  const estado = String(formData.get("estado") ?? "programado");
+  const estadoElegido = String(formData.get("estado") ?? "programado");
   const golesFavorRaw = formData.get("goles_favor");
   const golesContraRaw = formData.get("goles_contra");
+
+  // Si cargan el resultado y se olvidan de cambiar el estado, el partido pasa a jugado. Si ya
+  // tenia resultado guardado, en cambio, volverlo a "programado" es a proposito y se respeta.
+  let pasoAJugado = false;
+  if (estadoElegido === "programado" && (golesFavorRaw || golesContraRaw)) {
+    const { data: previo } = await supabase.from("partidos").select("estado").eq("id", id).maybeSingle();
+    pasoAJugado = previo?.estado === "programado";
+  }
+  const estado = pasoAJugado ? "jugado" : estadoElegido;
 
   const goles_favor =
     estado === "jugado" && golesFavorRaw !== "" ? Number(golesFavorRaw) : null;
@@ -114,7 +123,7 @@ export async function updatePartido(id: string, formData: FormData) {
   if (error || data.length === 0) redirect(conAviso(ruta, "guardado-error"));
 
   revalidatePath("/", "layout");
-  redirect(conAviso(ruta, "guardado"));
+  redirect(conAviso(ruta, pasoAJugado ? "guardado-jugado" : "guardado"));
 }
 
 export async function deletePartido(formData: FormData) {

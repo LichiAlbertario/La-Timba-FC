@@ -81,7 +81,17 @@ export async function guardarTitulares(
     .filter((f) => f.jugador_id);
 
   if (new Set(filas.map((f) => f.jugador_id)).size !== filas.length) volver(partidoId, "formacion-repetido");
-  volver(partidoId, (await reemplazarTitulares(formacionId, filas)) ? "guardado" : "formacion-error");
+  if (!(await reemplazarTitulares(formacionId, filas))) volver(partidoId, "formacion-error");
+
+  // Si alguno estaba en el banco, pasa a ser titular: no puede figurar en los dos lados.
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("formacion_jugadores")
+    .delete()
+    .eq("formacion_id", formacionId)
+    .eq("titular", false)
+    .in("jugador_id", filas.map((f) => f.jugador_id));
+  volver(partidoId, error ? "formacion-error" : "guardado");
 }
 
 /** Da vuelta la formacion: el que esta a la derecha pasa a la izquierda, linea por linea. */

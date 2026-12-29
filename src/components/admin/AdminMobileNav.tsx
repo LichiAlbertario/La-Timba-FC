@@ -42,7 +42,7 @@ export function AdminMobileNav() {
             className="absolute inset-0 bg-black/40"
             onClick={() => setOpen(false)}
           />
-          <div className="absolute inset-y-0 left-0 flex w-72 max-w-[80vw] flex-col gap-6 bg-white p-5 shadow-xl">
+          <div className="absolute inset-y-0 left-0 flex w-72 max-w-[80vw] flex-col gap-6 overflow-y-auto bg-white p-5 shadow-xl">
             <div className="flex items-center justify-between">
               <Link href="/admin" onClick={() => setOpen(false)} className="flex items-center gap-2.5">
                 <Image src="/escudo.jpg" alt="Escudo La Timba FC" width={36} height={36} className="rounded-full" />

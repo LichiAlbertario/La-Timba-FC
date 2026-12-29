@@ -22,6 +22,10 @@ export const AVISOS = {
   "tabla-guardada": { ok: true, texto: "Tabla de posiciones guardada con éxito." },
   "tabla-error": { ok: false, texto: "Error al guardar la tabla: revisá que cada fila tenga equipo y números." },
   guardado: { ok: true, texto: "Cambios guardados con éxito." },
+  "guardado-jugado": {
+    ok: true,
+    texto: "Cambios guardados con éxito. Como cargaste el resultado, el partido quedó como Jugado.",
+  },
   "guardado-error": { ok: false, texto: "Error al guardar los cambios. Probá de nuevo." },
   "penales-error": {
     ok: false,

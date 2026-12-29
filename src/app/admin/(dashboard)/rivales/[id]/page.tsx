@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import type { Rival } from "@/types/database";
 import { updateRival } from "../actions";
 import { Aviso } from "@/components/admin/Aviso";
+import { ImagenInput } from "@/components/admin/ImagenInput";
 import { SubmitButton } from "@/components/admin/SubmitButton";
 import { cardClass, inputClass, labelClass } from "@/lib/admin-ui";
 
@@ -46,7 +47,7 @@ export default async function EditarRivalPage({
 
         <div className="flex flex-col gap-1">
           <label className={labelClass} htmlFor="escudo">Cambiar escudo</label>
-          <input id="escudo" name="escudo" type="file" accept="image/*" className="text-sm" />
+          <ImagenInput id="escudo" name="escudo" />
         </div>
 
         <SubmitButton>Guardar cambios</SubmitButton>

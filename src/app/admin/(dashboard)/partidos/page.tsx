@@ -21,7 +21,11 @@ export default async function PartidosPage({
   const { importados, aviso } = await searchParams;
   const supabase = await createClient();
   const [{ data: partidos }, { data: torneos }] = await Promise.all([
-    supabase.from("partidos").select("*").order("fecha", { ascending: false }),
+    supabase
+      .from("partidos")
+      .select("*")
+      .order("fecha", { ascending: false })
+      .order("hora", { ascending: false, nullsFirst: false }),
     supabase.from("torneos").select("*").order("fecha_inicio", { ascending: false }),
   ]);
 

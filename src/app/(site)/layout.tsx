@@ -7,7 +7,7 @@ import { FotosLink, SidebarNav } from "@/components/site/SidebarNav";
 export default function SiteLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-screen w-full">
-      <aside className="sticky top-0 hidden h-screen w-72 shrink-0 flex-col gap-8 border-r border-black/[0.06] bg-white px-6 py-8 md:flex">
+      <aside className="sticky top-0 hidden h-screen w-72 shrink-0 flex-col gap-8 overflow-y-auto border-r border-black/[0.06] bg-white px-6 py-8 md:flex [@media(max-height:720px)]:gap-4 [@media(max-height:720px)]:py-4">
         <Link href="/" className="flex flex-col items-center gap-3 text-center">
           <Image
             src="/escudo.jpg"

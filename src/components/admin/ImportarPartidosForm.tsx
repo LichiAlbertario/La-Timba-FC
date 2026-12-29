@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { SubmitButton } from "@/components/admin/SubmitButton";
 import { parsearFilasPartidos } from "@/lib/importarPartidos";
 import { importarPartidos } from "@/app/admin/(dashboard)/partidos/actions";
 import { cardClass, inputClass, labelClass, primaryButtonClass } from "@/lib/admin-ui";
@@ -114,13 +115,7 @@ export function ImportarPartidosForm({ torneos }: { torneos: Torneo[] }) {
 
           <form id="form-importar" action={importarPartidos}>
             <input type="hidden" name="texto" value={texto} />
-            <button
-              type="submit"
-              disabled={validas.length === 0}
-              className={`${primaryButtonClass} self-start disabled:cursor-not-allowed`}
-            >
-              Confirmar e importar {validas.length > 0 ? `(${validas.length})` : ""}
-            </button>
+            {validas.length > 0 && <SubmitButton>Confirmar e importar ({validas.length})</SubmitButton>}
           </form>
         </div>
       )}

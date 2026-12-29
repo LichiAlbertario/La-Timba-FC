@@ -13,6 +13,10 @@ import type {
   Torneo,
 } from "@/types/database";
 
+function masRecientePrimero(a: Partido, b: Partido): number {
+  return b.fecha.localeCompare(a.fecha) || (b.hora ?? "").localeCompare(a.hora ?? "");
+}
+
 export async function getTorneos(): Promise<Torneo[]> {
   const supabase = await createClient();
   const { data } = await supabase
@@ -77,7 +81,8 @@ export async function getResultados(torneoId?: string | null): Promise<Partido[]
     .from("partidos")
     .select("*")
     .eq("estado", "jugado")
-    .order("fecha", { ascending: false });
+    .order("fecha", { ascending: false })
+    .order("hora", { ascending: false, nullsFirst: false });
 
   if (torneoId) query = query.eq("torneo_id", torneoId);
 
@@ -181,7 +186,7 @@ export async function getEstadisticasDeJugador(jugadorId: string): Promise<Estad
   }
 
   const detalle: DetallePartidoJugador[] = Array.from(partidosPorId.values())
-    .sort((a, b) => (a.fecha < b.fecha ? 1 : a.fecha > b.fecha ? -1 : 0))
+    .sort(masRecientePrimero)
     .map((partido) => {
       const eventosPartido = eventosTyped.filter((e) => e.partido_id === partido.id);
       return {
@@ -328,7 +333,7 @@ export async function getFormaciones(torneoId?: string | null): Promise<Formacio
       if (torneoId && partido.torneo_id !== torneoId) return [];
       return [{ id, esquema, partido, titulares }];
     })
-    .sort((a, b) => b.partido.fecha.localeCompare(a.partido.fecha));
+    .sort((a, b) => masRecientePrimero(a.partido, b.partido));
 }
 
 export async function getFormacionDePartido(partidoId: string): Promise<{

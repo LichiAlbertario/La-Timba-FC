@@ -6,6 +6,7 @@ import { createRival, deleteRival } from "./actions";
 import { Aviso } from "@/components/admin/Aviso";
 import { Desplegable } from "@/components/admin/Desplegable";
 import { ConfirmSubmitButton } from "@/components/admin/ConfirmSubmitButton";
+import { ImagenInput } from "@/components/admin/ImagenInput";
 import { SubmitButton } from "@/components/admin/SubmitButton";
 import { buscarEscudoRival, getEscudosRivales } from "@/lib/escudos-rivales";
 import {
@@ -51,7 +52,7 @@ export default async function RivalesPage({
           </div>
           <div className="flex flex-col gap-1">
             <label className={labelClass} htmlFor="escudo">Escudo</label>
-            <input id="escudo" name="escudo" type="file" accept="image/*" className="text-sm" />
+            <ImagenInput id="escudo" name="escudo" />
           </div>
           <SubmitButton>Agregar rival</SubmitButton>
         </form>

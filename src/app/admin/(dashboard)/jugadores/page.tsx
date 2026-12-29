@@ -4,6 +4,7 @@ import { createJugador } from "./actions";
 import { Aviso } from "@/components/admin/Aviso";
 import { Desplegable } from "@/components/admin/Desplegable";
 import { ListaJugadores } from "@/components/admin/ListaJugadores";
+import { ImagenInput } from "@/components/admin/ImagenInput";
 import { SubmitButton } from "@/components/admin/SubmitButton";
 import { inputClass, labelClass } from "@/lib/admin-ui";
 import { POSICIONES } from "@/lib/posiciones";
@@ -60,7 +61,7 @@ export default async function JugadoresPage({
           </div>
           <div className="flex flex-col gap-1">
             <label className={labelClass} htmlFor="foto">Foto</label>
-            <input id="foto" name="foto" type="file" accept="image/*" className="text-sm" />
+            <ImagenInput id="foto" name="foto" />
           </div>
           <label className="flex items-center gap-2 text-sm text-black/70">
             <input type="checkbox" name="activo" defaultChecked className="h-4 w-4" />
