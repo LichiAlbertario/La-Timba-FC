@@ -9,7 +9,6 @@ import {
   getJugadores,
   getResultados,
   getTablaPosiciones,
-  getTorneoActivo,
   getTorneos,
 } from "@/lib/queries";
 import { Cancha } from "@/components/site/Cancha";
@@ -28,10 +27,10 @@ import { buscarEscudoRival, getEscudosRivales } from "@/lib/escudos-rivales";
 const verMasClass = "text-xs font-semibold text-timba-navy hover:underline";
 
 export default async function InicioPage() {
-  const [torneos, torneoActivo, resultados, jugadores, proximosPartidos, escudosRivales, goleadoresHistoricos, formaciones] =
+  const [torneos, tablas, resultados, jugadores, proximosPartidos, escudosRivales, goleadoresHistoricos, formaciones] =
     await Promise.all([
       getTorneos(),
-      getTorneoActivo(),
+      getTablaPosiciones(),
       getResultados(),
       getJugadores(false),
       getFixture(),
@@ -41,9 +40,12 @@ export default async function InicioPage() {
     ]);
 
   const ultimo = resultados[0] ?? null;
-  const [posiciones, goleadoresTorneo, eventosUltimo] = await Promise.all([
-    torneoActivo ? getTablaPosiciones(torneoActivo.id) : [],
-    torneoActivo ? getEstadisticasJugadores(torneoActivo.id) : [],
+  // Entre un torneo y otro no hay ninguno activo: se muestra el ultimo que tenga tabla.
+  const torneoActivo = torneos.find((t) => t.activo);
+  const torneo = torneoActivo ?? torneos.find((t) => tablas.some((f) => f.torneo_id === t.id && f.pj > 0));
+  const posiciones = tablas.filter((f) => f.torneo_id === torneo?.id);
+  const [goleadoresTorneo, eventosUltimo] = await Promise.all([
+    torneo ? getEstadisticasJugadores(torneo.id) : [],
     ultimo ? getEventosPorPartidos([ultimo.id]) : [],
   ]);
 
@@ -255,7 +257,12 @@ export default async function InicioPage() {
               Tabla completa
             </Link>
           </div>
-          {torneoActivo && <p className="mb-3 text-xs text-black/50">{torneoActivo.nombre}</p>}
+          {torneo && (
+            <p className="mb-3 text-xs text-black/50">
+              {torneo.nombre}
+              {!torneo.activo && " · Finalizado"}
+            </p>
+          )}
           {posiciones.length > 0 ? (
             <TablaPosiciones filas={posiciones} compacta />
           ) : (
@@ -278,7 +285,7 @@ export default async function InicioPage() {
         <div className="flex flex-col gap-6">
           <RankingJugadores
             titulo="Goleadores del torneo"
-            subtitulo={torneoActivo?.nombre}
+            subtitulo={torneo?.nombre}
             jugadores={goleadoresTorneo}
             valorDe={(j) => j.goles}
           />

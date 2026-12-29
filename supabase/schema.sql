@@ -13,6 +13,7 @@ create table if not exists torneos (
   fecha_inicio date,
   fecha_fin date,
   activo boolean not null default false,
+  resultado_final text,
   created_at timestamptz not null default now()
 );
 
@@ -141,6 +142,22 @@ create table if not exists tabla_posiciones (
   actualizado_en timestamptz not null default now()
 );
 
+create table if not exists llaves (
+  id uuid primary key default gen_random_uuid(),
+  torneo_id uuid not null references torneos(id) on delete cascade,
+  ronda text not null check (ronda in ('octavos', 'cuartos', 'semifinal', 'final')),
+  lugar int not null check (lugar between 1 and 8),
+  equipo_a text,
+  equipo_b text,
+  goles_a int,
+  goles_b int,
+  penales_a int,
+  penales_b int,
+  ganador text check (ganador in ('a', 'b')),
+  created_at timestamptz not null default now(),
+  unique (torneo_id, ronda, lugar)
+);
+
 create table if not exists instagram_posts (
   id uuid primary key default gen_random_uuid(),
   embed_code text not null,
@@ -176,6 +193,7 @@ alter table formaciones enable row level security;
 alter table formacion_jugadores enable row level security;
 alter table camisetas_escudos enable row level security;
 alter table tabla_posiciones enable row level security;
+alter table llaves enable row level security;
 alter table instagram_posts enable row level security;
 
 do $$
@@ -186,7 +204,7 @@ begin
     select unnest(array[
       'torneos', 'jugadores', 'rivales', 'partidos', 'eventos_partido',
       'formaciones', 'formacion_jugadores', 'camisetas_escudos',
-      'tabla_posiciones', 'instagram_posts'
+      'tabla_posiciones', 'llaves', 'instagram_posts'
     ])
   loop
     execute format('drop policy if exists "lectura_publica" on %I;', t);

@@ -1,10 +1,14 @@
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import type { Torneo } from "@/types/database";
-import { guardarTabla, updateTorneo } from "../actions";
+import type { Llave, Torneo } from "@/types/database";
+import { eliminarCruce, guardarCruce, guardarTabla, updateTorneo } from "../actions";
 import { Aviso } from "@/components/admin/Aviso";
+import { ConfirmSubmitButton } from "@/components/admin/ConfirmSubmitButton";
+import { CruceForm } from "@/components/admin/CruceForm";
+import { Desplegable } from "@/components/admin/Desplegable";
 import { SubmitButton } from "@/components/admin/SubmitButton";
-import { cardClass, inputClass, labelClass } from "@/lib/admin-ui";
+import { cardClass, dangerButtonClass, inputClass, labelClass } from "@/lib/admin-ui";
+import { RONDAS } from "@/lib/llaves";
 
 export default async function EditarTorneoPage({
   params,
@@ -16,13 +20,17 @@ export default async function EditarTorneoPage({
   const { id } = await params;
   const { aviso } = await searchParams;
   const supabase = await createClient();
-  const { data: torneo } = await supabase
-    .from("torneos")
-    .select("*")
-    .eq("id", id)
-    .maybeSingle<Torneo>();
+  const [{ data: torneo }, { data: llaves }] = await Promise.all([
+    supabase.from("torneos").select("*").eq("id", id).maybeSingle<Torneo>(),
+    supabase.from("llaves").select("*").eq("torneo_id", id).order("lugar").returns<Llave[]>(),
+  ]);
 
   if (!torneo) notFound();
+
+  // En el orden del cuadro: primero octavos, al final la final.
+  const cruces = RONDAS.flatMap((r) =>
+    (llaves ?? []).filter((l) => l.ronda === r.clave).map((l) => ({ cruce: l, ronda: r.nombre })),
+  );
 
   const updateTorneoWithId = updateTorneo.bind(null, id);
 
@@ -58,6 +66,16 @@ export default async function EditarTorneoPage({
             />
           </div>
         </div>
+        <div className="flex flex-col gap-1">
+          <label className={labelClass} htmlFor="resultado_final">Cómo terminó La Timba (opcional)</label>
+          <input
+            id="resultado_final"
+            name="resultado_final"
+            placeholder="Campeón, 2° puesto, Semifinal…"
+            defaultValue={torneo.resultado_final ?? ""}
+            className={inputClass}
+          />
+        </div>
         <label className="flex items-center gap-2 text-sm text-black/70">
           <input type="checkbox" name="activo" defaultChecked={torneo.activo} className="h-4 w-4" />
           Marcar como torneo activo
@@ -84,6 +102,30 @@ export default async function EditarTorneoPage({
           <SubmitButton>Guardar tabla</SubmitButton>
         </form>
       )}
+
+      <div className="flex flex-col gap-3">
+        <h2 className="font-semibold text-timba-navy-dark">Llaves eliminatorias</h2>
+        <p className="text-sm text-black/60">
+          Para reducidos y copas. El que gana pasa solo a la ronda siguiente, y lo que no cargues se ve como
+          &quot;A confirmar&quot;.
+        </p>
+        {cruces.map(({ cruce, ronda }) => (
+          <Desplegable
+            key={JSON.stringify(cruce)}
+            titulo={`${ronda} ${cruce.lugar}: ${cruce.equipo_a ?? "?"} vs. ${cruce.equipo_b ?? "?"}`}
+          >
+            <CruceForm action={guardarCruce.bind(null, id)} cruce={cruce} />
+            <form action={eliminarCruce.bind(null, id, cruce.id)} className="mt-3">
+              <ConfirmSubmitButton confirmMessage="¿Eliminar este cruce?" className={dangerButtonClass}>
+                Eliminar cruce
+              </ConfirmSubmitButton>
+            </form>
+          </Desplegable>
+        ))}
+        <Desplegable titulo="Agregar un cruce">
+          <CruceForm key={cruces.length} action={guardarCruce.bind(null, id)} />
+        </Desplegable>
+      </div>
     </div>
   );
 }

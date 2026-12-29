@@ -9,6 +9,8 @@ export interface Torneo {
   fecha_inicio: string | null;
   fecha_fin: string | null;
   activo: boolean;
+  /** Como termino La Timba ("Campeón", "2° puesto"). Si esta vacio se usa el puesto de la tabla. */
+  resultado_final: string | null;
   created_at: string;
 }
 
@@ -96,6 +98,25 @@ export interface TablaPosicionFila {
   dg: number;
   puntos: number;
   actualizado_en: string;
+}
+
+export type RondaLlave = "octavos" | "cuartos" | "semifinal" | "final";
+
+/** Un cruce de eliminacion directa. `lugar` es su posicion en la ronda, de arriba a abajo. */
+export interface Llave {
+  id: string;
+  torneo_id: string;
+  ronda: RondaLlave;
+  lugar: number;
+  equipo_a: string | null;
+  equipo_b: string | null;
+  goles_a: number | null;
+  goles_b: number | null;
+  penales_a: number | null;
+  penales_b: number | null;
+  /** Quien paso, para cuando no se sabe el resultado. Si hay goles que definen, mandan los goles. */
+  ganador: "a" | "b" | null;
+  created_at: string;
 }
 
 export interface InstagramPost {

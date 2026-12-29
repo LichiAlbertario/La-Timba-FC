@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { conAviso } from "@/lib/avisos";
 import { parsearTablaPosiciones } from "@/lib/importarTabla";
+import { RONDAS } from "@/lib/llaves";
 import { createClient } from "@/lib/supabase/server";
 
 function readFields(formData: FormData) {
@@ -39,7 +40,12 @@ export async function updateTorneo(id: string, formData: FormData) {
   const ruta = `/admin/torneos/${id}`;
   if (!fields.nombre) redirect(conAviso(ruta, "guardado-error"));
 
-  const { data, error } = await supabase.from("torneos").update(fields).eq("id", id).select("id");
+  const resultado_final = String(formData.get("resultado_final") ?? "").trim() || null;
+  const { data, error } = await supabase
+    .from("torneos")
+    .update({ ...fields, resultado_final })
+    .eq("id", id)
+    .select("id");
   if (error || data.length === 0) redirect(conAviso(ruta, "guardado-error"));
   if (fields.activo && (await desactivarOtros(supabase, id))) redirect(conAviso(ruta, "guardado-error"));
 
@@ -65,6 +71,54 @@ export async function guardarTabla(torneoId: string, formData: FormData) {
 
   revalidatePath("/", "layout");
   redirect(conAviso(ruta, "tabla-guardada"));
+}
+
+/** Guarda un cruce de las llaves. Si ya habia uno en esa ronda y lugar, lo reemplaza. */
+export async function guardarCruce(torneoId: string, formData: FormData) {
+  const ruta = `/admin/torneos/${torneoId}`;
+  const texto = (campo: string) => String(formData.get(campo) ?? "").trim() || null;
+  const numero = (campo: string) => (texto(campo) === null ? null : Number(texto(campo)));
+
+  const ronda = RONDAS.find((r) => r.clave === texto("ronda"));
+  const lugar = Number(texto("lugar"));
+  const cruce = {
+    equipo_a: texto("equipo_a"),
+    equipo_b: texto("equipo_b"),
+    goles_a: numero("goles_a"),
+    goles_b: numero("goles_b"),
+    penales_a: numero("penales_a"),
+    penales_b: numero("penales_b"),
+    ganador: ["a", "b"].find((lado) => lado === texto("ganador")) ?? null,
+  };
+  const { goles_a, goles_b, penales_a, penales_b } = cruce;
+  const numeros = [goles_a, goles_b, penales_a, penales_b].filter((n) => n !== null);
+  const conPenales = penales_a !== null || penales_b !== null;
+
+  const valido =
+    ronda &&
+    Number.isInteger(lugar) &&
+    lugar >= 1 &&
+    lugar <= ronda.cruces &&
+    (cruce.equipo_a || cruce.equipo_b) &&
+    numeros.every((n) => Number.isInteger(n) && n >= 0) &&
+    (goles_a === null) === (goles_b === null) &&
+    (!conPenales || (goles_a !== null && goles_a === goles_b && penales_a !== null && penales_b !== null && penales_a !== penales_b));
+  if (!valido) redirect(conAviso(ruta, "cruce-error"));
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("llaves")
+    .upsert({ torneo_id: torneoId, ronda: ronda.clave, lugar, ...cruce }, { onConflict: "torneo_id,ronda,lugar" })
+    .select("id");
+  revalidatePath("/", "layout");
+  redirect(conAviso(ruta, error || data.length === 0 ? "guardado-error" : "cruce-guardado"));
+}
+
+export async function eliminarCruce(torneoId: string, id: string) {
+  const supabase = await createClient();
+  const { error } = await supabase.from("llaves").delete().eq("id", id);
+  revalidatePath("/", "layout");
+  redirect(conAviso(`/admin/torneos/${torneoId}`, error ? "eliminado-error" : "eliminado"));
 }
 
 export async function deleteTorneo(formData: FormData) {

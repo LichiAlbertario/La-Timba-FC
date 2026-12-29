@@ -7,6 +7,7 @@ import type {
   Formacion,
   InstagramPost,
   Jugador,
+  Llave,
   Partido,
   Rival,
   TablaPosicionFila,
@@ -28,19 +29,6 @@ export async function getTorneos(): Promise<Torneo[]> {
     .order("fecha_inicio", { ascending: false })
     .throwOnError();
   return data ?? [];
-}
-
-export async function getTorneoActivo(): Promise<Torneo | null> {
-  const supabase = createPublicClient();
-  const { data } = await supabase
-    .from("torneos")
-    .select("*")
-    .eq("activo", true)
-    .order("fecha_inicio", { ascending: false })
-    .limit(1)
-    .maybeSingle()
-    .throwOnError();
-  return data;
 }
 
 export async function getProximoPartido(
@@ -235,6 +223,12 @@ export async function getTablaPosiciones(
   if (torneoId) query = query.eq("torneo_id", torneoId);
 
   const { data } = await query.throwOnError();
+  return data ?? [];
+}
+
+export async function getLlaves(): Promise<Llave[]> {
+  const supabase = createPublicClient();
+  const { data } = await supabase.from("llaves").select("*").order("lugar", { ascending: true }).throwOnError();
   return data ?? [];
 }
 

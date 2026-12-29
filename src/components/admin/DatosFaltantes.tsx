@@ -3,7 +3,7 @@ import { Desplegable } from "@/components/admin/Desplegable";
 import { buscarEscudoRival, getEscudosRivales, normalizarNombre } from "@/lib/escudos-rivales";
 import { formatFechaCorta, nombreCompleto } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
-import type { Jugador, Partido } from "@/types/database";
+import type { Jugador, Partido, Torneo } from "@/types/database";
 
 type PartidoConCarga = Partido & {
   eventos_partido: { tipo: string }[];
@@ -13,7 +13,7 @@ type PartidoConCarga = Partido & {
 /** Lista lo que falta cargar, con link directo a la pantalla donde se completa. */
 export async function DatosFaltantes() {
   const supabase = await createClient();
-  const [{ data: partidosData }, { data: jugadoresData }, { data: rivales }, escudos] = await Promise.all([
+  const [{ data: partidosData }, { data: jugadoresData }, { data: rivales }, { data: torneos }, { data: tablas }, { data: llaves }, escudos] = await Promise.all([
     supabase
       .from("partidos")
       .select("*, eventos_partido(tipo), formaciones(id)")
@@ -22,6 +22,9 @@ export async function DatosFaltantes() {
       .returns<PartidoConCarga[]>(),
     supabase.from("jugadores").select("*").order("nombre").returns<Jugador[]>(),
     supabase.from("rivales").select("id, nombre").order("nombre"),
+    supabase.from("torneos").select("*").eq("activo", false).order("fecha_inicio", { ascending: false }).returns<Torneo[]>(),
+    supabase.from("tabla_posiciones").select("torneo_id").gt("pj", 0),
+    supabase.from("llaves").select("torneo_id"),
     getEscudosRivales(),
   ]);
   const partidos = partidosData ?? [];
@@ -38,7 +41,15 @@ export async function DatosFaltantes() {
   );
   const rivalPorNombre = new Map((rivales ?? []).map((r) => [normalizarNombre(r.nombre), r.id]));
 
+  const torneosConPosiciones = new Set([...(tablas ?? []), ...(llaves ?? [])].map((f) => f.torneo_id));
+
   const grupos = [
+    {
+      titulo: "Torneos terminados sin tabla ni llaves",
+      items: (torneos ?? [])
+        .filter((t) => t.nombre !== "Amistosos" && !torneosConPosiciones.has(t.id))
+        .map((t) => ({ href: `/admin/torneos/${t.id}`, texto: t.nombre })),
+    },
     {
       titulo: "Partidos con goleadores sin cargar",
       items: partidos

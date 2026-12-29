@@ -21,6 +21,12 @@ export const AVISOS = {
   "evento-error": { ok: false, texto: "Error al cargar los goles o tarjetas. Probá de nuevo." },
   "tabla-guardada": { ok: true, texto: "Tabla de posiciones guardada con éxito." },
   "tabla-error": { ok: false, texto: "Error al guardar la tabla: revisá que cada fila tenga equipo y números." },
+  "cruce-guardado": { ok: true, texto: "Cruce guardado con éxito." },
+  "cruce-error": {
+    ok: false,
+    texto:
+      "No se guardó el cruce: poné al menos un equipo, los goles de los dos (o de ninguno), penales solo si empataron, y un lugar que exista en esa ronda.",
+  },
   guardado: { ok: true, texto: "Cambios guardados con éxito." },
   "guardado-jugado": {
     ok: true,
