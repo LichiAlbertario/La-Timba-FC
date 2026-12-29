@@ -15,7 +15,11 @@ const COLUMNAS = [
 
 /** `compacta` deja solo PJ, DG y puntos, para que entre en una tarjeta. */
 export function TablaPosiciones({ filas, compacta = false }: { filas: TablaPosicionFila[]; compacta?: boolean }) {
-  const columnas = compacta ? COLUMNAS.filter((c) => c.key === "pj" || c.key === "dg") : COLUMNAS;
+  // Las tablas cargadas a mano pueden traer solo la diferencia: sin goles, GF y GC no se muestran.
+  const sinGoles = filas.every((f) => f.gf === 0 && f.gc === 0) && filas.some((f) => f.dg !== 0);
+  const columnas = COLUMNAS.filter((c) =>
+    compacta ? c.key === "pj" || c.key === "dg" : !(sinGoles && (c.key === "gf" || c.key === "gc")),
+  );
   const celda = compacta ? "px-1.5 py-1.5" : "px-2 py-2";
   // Con tres columnas angostas no entra todo: se prioriza el nombre del equipo.
   const secundaria = compacta ? "lg:max-xl:hidden" : "";
