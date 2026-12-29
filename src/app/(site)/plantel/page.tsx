@@ -9,22 +9,27 @@ import type { Jugador } from "@/types/database";
 
 export const metadata = { title: "Plantel · La Timba FC" };
 
+/** Los inactivos van todos a "Otros", tengan o no una posicion cargada. */
+function posicionEnPlantel(j: Jugador) {
+  return j.activo ? j.posicion : null;
+}
+
 function agruparPorPosicion(jugadores: Jugador[]) {
   const grupos = new Map<string, Jugador[]>();
 
   for (const j of jugadores) {
-    const clave = nombreGrupoPosicion(j.posicion);
+    const clave = nombreGrupoPosicion(posicionEnPlantel(j));
     if (!grupos.has(clave)) grupos.set(clave, []);
     grupos.get(clave)!.push(j);
   }
 
   return Array.from(grupos.entries()).sort(
-    ([, a], [, b]) => ordenPosicion(a[0].posicion) - ordenPosicion(b[0].posicion),
+    ([, a], [, b]) => ordenPosicion(posicionEnPlantel(a[0])) - ordenPosicion(posicionEnPlantel(b[0])),
   );
 }
 
 export default async function PlantelPage() {
-  const jugadores = await getJugadores();
+  const jugadores = await getJugadores(false);
   const grupos = agruparPorPosicion(jugadores);
 
   return (
