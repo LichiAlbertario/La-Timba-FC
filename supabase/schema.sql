@@ -51,6 +51,12 @@ create table if not exists partidos (
   created_at timestamptz not null default now()
 );
 
+-- Definicion por penales (solo si el partido termino empatado) y texto libre
+-- para lo que no entra en los demas campos (quien pateo, instancia, etc.).
+alter table partidos add column if not exists penales_favor int;
+alter table partidos add column if not exists penales_contra int;
+alter table partidos add column if not exists detalle text;
+
 create table if not exists eventos_partido (
   id uuid primary key default gen_random_uuid(),
   partido_id uuid not null references partidos(id) on delete cascade,

@@ -3,12 +3,19 @@ import { nombreCompleto } from "@/lib/format";
 
 export type ResultadoPartido = "ganado" | "empatado" | "perdido";
 
+/** Si hubo penales, manda la definicion: perder por penales cuenta como derrota. */
 export function resultadoDe(p: Partido): ResultadoPartido {
-  const gf = p.goles_favor ?? 0;
-  const gc = p.goles_contra ?? 0;
-  if (gf > gc) return "ganado";
-  if (gf < gc) return "perdido";
+  const diferencia =
+    (p.goles_favor ?? 0) - (p.goles_contra ?? 0) || (p.penales_favor ?? 0) - (p.penales_contra ?? 0);
+  if (diferencia > 0) return "ganado";
+  if (diferencia < 0) return "perdido";
   return "empatado";
+}
+
+/** "3-5 por penales", o null si el partido no se definio asi. */
+export function penalesDe(p: Partido): string | null {
+  if (p.penales_favor == null || p.penales_contra == null) return null;
+  return `${p.penales_favor}-${p.penales_contra} por penales`;
 }
 
 /** Letra y colores de cada resultado, iguales en todo el sitio. */

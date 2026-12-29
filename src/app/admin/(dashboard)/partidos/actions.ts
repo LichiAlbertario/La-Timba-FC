@@ -83,9 +83,32 @@ export async function updatePartido(id: string, formData: FormData) {
   const ruta = `/admin/partidos/${id}`;
   if (!fecha || !rival) redirect(conAviso(ruta, "guardado-error"));
 
+  const penalesRaw = [formData.get("penales_favor"), formData.get("penales_contra")].map((v) => String(v ?? ""));
+  const huboPenales = estado === "jugado" && penalesRaw.some((v) => v !== "");
+  const [penales_favor, penales_contra] = huboPenales ? penalesRaw.map(Number) : [null, null];
+  if (
+    huboPenales &&
+    (penalesRaw.includes("") || penales_favor === penales_contra || goles_favor === null || goles_favor !== goles_contra)
+  ) {
+    redirect(conAviso(ruta, "penales-error"));
+  }
+  const detalle = String(formData.get("detalle") ?? "").trim() || null;
+
   const { data, error } = await supabase
     .from("partidos")
-    .update({ torneo_id, fecha, hora, rival, condicion, estado, goles_favor, goles_contra })
+    .update({
+      torneo_id,
+      fecha,
+      hora,
+      rival,
+      condicion,
+      estado,
+      goles_favor,
+      goles_contra,
+      penales_favor,
+      penales_contra,
+      detalle,
+    })
     .eq("id", id)
     .select("id");
   if (error || data.length === 0) redirect(conAviso(ruta, "guardado-error"));

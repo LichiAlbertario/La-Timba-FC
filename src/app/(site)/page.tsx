@@ -21,7 +21,7 @@ import { ResultadoReciente } from "@/components/site/ResultadoReciente";
 import { TablaPosiciones } from "@/components/site/TablaPosiciones";
 import { TablaBalances } from "@/components/site/TablaBalances";
 import { formatFechaLarga, formatFechaCorta, partidoTargetIso } from "@/lib/format";
-import { balancePorGrupo, estadisticasEquipoDe, goleadoresDe } from "@/lib/stats";
+import { balancePorGrupo, estadisticasEquipoDe, goleadoresDe, penalesDe } from "@/lib/stats";
 import { cardClass, eyebrowClass, eyebrowIconClass } from "@/lib/site-ui";
 import { buscarEscudoRival, getEscudosRivales } from "@/lib/escudos-rivales";
 
@@ -138,7 +138,9 @@ export default async function InicioPage() {
                   <p className="text-lg font-semibold leading-tight text-timba-navy-dark group-hover:underline">
                     La Timba {ultimo.goles_favor} - {ultimo.goles_contra} {ultimo.rival}
                   </p>
-                  <p className="mt-0.5 text-sm text-black/50">{formatFechaCorta(ultimo.fecha)}</p>
+                  <p className="mt-0.5 text-sm text-black/50">
+                    {[penalesDe(ultimo), formatFechaCorta(ultimo.fecha)].filter(Boolean).join(" · ")}
+                  </p>
                   {goleadores.length > 0 && (
                     <p className="mt-2 text-sm text-black/60">
                       <span className="font-semibold">Goles:</span> {goleadores.join(", ")}

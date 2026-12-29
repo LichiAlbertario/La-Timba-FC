@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { getEventosPorPartidos, getJugadores, getResultados, getTorneos } from "@/lib/queries";
 import { formatFechaDDMM } from "@/lib/format";
-import { goleadoresDe, jugadorDelPartidoDe, RESULTADO_UI, resultadoDe } from "@/lib/stats";
+import { goleadoresDe, jugadorDelPartidoDe, penalesDe, RESULTADO_UI, resultadoDe } from "@/lib/stats";
 import { PageHeader } from "@/components/site/PageHeader";
 import { EscudoRival } from "@/components/site/EscudoRival";
 import { FiltroSelect } from "@/components/site/FiltroSelect";
@@ -85,6 +85,7 @@ export default async function ResultadosPage({
                 const goleadores = goleadoresDe(eventos, p.id, jugadoresMap);
                 const figura = jugadorDelPartidoDe(eventos, p.id, jugadoresMap);
                 const ui = RESULTADO_UI[resultadoDe(p)];
+                const penales = penalesDe(p);
                 const torneo = p.torneo_id && nombreTorneo.get(p.torneo_id);
 
                 return (
@@ -114,6 +115,7 @@ export default async function ResultadosPage({
                         {p.goles_favor ?? 0} - {p.goles_contra ?? 0}
                       </p>
                       <p className={`text-xs font-semibold ${ui.texto}`}>{ui.nombre}</p>
+                      {penales && <p className="text-xs text-black/50">{penales}</p>}
                     </div>
                   </Link>
                 );

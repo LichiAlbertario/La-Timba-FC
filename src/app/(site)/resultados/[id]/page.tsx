@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getEventosPorPartidos, getFormacionDePartido, getJugadores, getPartidoPorId, getTorneos } from "@/lib/queries";
-import { RESULTADO_UI, resultadoDe } from "@/lib/stats";
+import { penalesDe, RESULTADO_UI, resultadoDe } from "@/lib/stats";
 import { buscarEscudoRival, getEscudosRivales } from "@/lib/escudos-rivales";
 import { Cancha } from "@/components/site/Cancha";
 import { EscudoRival } from "@/components/site/EscudoRival";
@@ -70,6 +70,7 @@ export default async function ResultadoPage({ params }: { params: Promise<{ id: 
   );
 
   const ui = RESULTADO_UI[resultadoDe(partido)];
+  const penales = penalesDe(partido);
   const torneo = torneos.find((t) => t.id === partido.torneo_id);
   const hayFormacion = formacion !== null && titulares.length > 0;
   const columnas = [
@@ -111,6 +112,7 @@ export default async function ResultadoPage({ params }: { params: Promise<{ id: 
               {partido.goles_favor ?? 0} - {partido.goles_contra ?? 0}
             </p>
             <p className={`mt-1 text-sm font-semibold ${ui.texto}`}>{ui.nombre}</p>
+            {penales && <p className="text-sm text-black/50">{penales}</p>}
           </div>
           {escudoRival}
         </div>
@@ -124,6 +126,9 @@ export default async function ResultadoPage({ params }: { params: Promise<{ id: 
             .filter(Boolean)
             .join(" · ")}
         </p>
+        {partido.detalle && (
+          <p className="mx-auto mt-3 max-w-xl whitespace-pre-line text-center text-sm text-black/60">{partido.detalle}</p>
+        )}
       </div>
 
       <div className={hayFormacion ? "grid grid-cols-1 items-start gap-6 lg:grid-cols-[3fr_2fr]" : ""}>

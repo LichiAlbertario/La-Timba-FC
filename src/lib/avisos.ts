@@ -23,6 +23,10 @@ export const AVISOS = {
   "tabla-error": { ok: false, texto: "Error al guardar la tabla: revisá que cada fila tenga equipo y números." },
   guardado: { ok: true, texto: "Cambios guardados con éxito." },
   "guardado-error": { ok: false, texto: "Error al guardar los cambios. Probá de nuevo." },
+  "penales-error": {
+    ok: false,
+    texto: "No se guardó: para cargar penales el partido tiene que estar empatado y hay que completar los dos números.",
+  },
   eliminado: { ok: true, texto: "Eliminado con éxito." },
   "eliminado-error": { ok: false, texto: "Error al eliminar. Probá de nuevo." },
 } as const;

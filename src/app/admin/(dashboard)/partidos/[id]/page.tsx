@@ -163,6 +163,44 @@ export default async function EditarPartidoPage({
           </div>
         </div>
 
+        <p className="text-sm text-black/50">Solo si empataron y se definió por penales:</p>
+        <div className="grid grid-cols-2 gap-3">
+          <div className="flex flex-col gap-1">
+            <label className={labelClass} htmlFor="penales_favor">Penales La Timba</label>
+            <input
+              id="penales_favor"
+              name="penales_favor"
+              type="number"
+              min={0}
+              defaultValue={partido.penales_favor ?? ""}
+              className={inputClass}
+            />
+          </div>
+          <div className="flex flex-col gap-1">
+            <label className={labelClass} htmlFor="penales_contra">Penales rival</label>
+            <input
+              id="penales_contra"
+              name="penales_contra"
+              type="number"
+              min={0}
+              defaultValue={partido.penales_contra ?? ""}
+              className={inputClass}
+            />
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-1">
+          <label className={labelClass} htmlFor="detalle">Detalle (opcional)</label>
+          <textarea
+            id="detalle"
+            name="detalle"
+            rows={3}
+            placeholder="Ej: quiénes patearon los penales"
+            defaultValue={partido.detalle ?? ""}
+            className={inputClass}
+          />
+        </div>
+
         <SubmitButton>Guardar cambios</SubmitButton>
       </form>
 

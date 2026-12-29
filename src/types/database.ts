@@ -40,6 +40,9 @@ export interface Partido {
   condicion: Condicion;
   goles_favor: number | null;
   goles_contra: number | null;
+  penales_favor: number | null;
+  penales_contra: number | null;
+  detalle: string | null;
   estado: EstadoPartido;
   created_at: string;
 }

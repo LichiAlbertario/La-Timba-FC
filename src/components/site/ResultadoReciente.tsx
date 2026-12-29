@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { abreviarRival, formatFechaCorta } from "@/lib/format";
-import { RESULTADO_UI, resultadoDe } from "@/lib/stats";
+import { penalesDe, RESULTADO_UI, resultadoDe } from "@/lib/stats";
 import type { Partido } from "@/types/database";
 
 /** Circulo G/E/P: al apoyarse muestra el partido, al tocarlo lleva a su pagina. */
@@ -29,6 +29,7 @@ export function ResultadoReciente({ partido, torneoNombre }: { partido: Partido;
         <span className="block text-[11px] text-white/70">{formatFechaCorta(partido.fecha)}</span>
         <span className="block text-[11px] text-white/70">
           {marcador} · {ui.nombre}
+          {penalesDe(partido) && ` ${penalesDe(partido)}`}
         </span>
         {torneoNombre && <span className="block truncate text-[11px] text-white/50">{torneoNombre}</span>}
       </span>
