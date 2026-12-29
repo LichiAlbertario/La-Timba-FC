@@ -21,6 +21,11 @@ export function formatFechaDDMM(fecha: string) {
   }).format(new Date(`${fecha}T00:00:00`));
 }
 
+/** Fecha de hoy (AAAA-MM-DD) en Argentina: el server corre en UTC y a la noche ya es "mañana". */
+export function hoyArgentina(): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Argentina/Buenos_Aires" }).format(new Date());
+}
+
 /** Abrevia el nombre de un rival a 3-4 caracteres para mostrar en espacios chicos. */
 export function abreviarRival(nombre: string): string {
   const palabras = nombre.trim().split(/\s+/).filter(Boolean);

@@ -37,8 +37,8 @@ export function EscudoRival({
 
   return (
     <div
-      className={`flex shrink-0 items-center justify-center rounded-full text-xs font-bold uppercase ${variantes[variant]}`}
-      style={{ width: size, height: size }}
+      className={`flex shrink-0 items-center justify-center rounded-full font-bold uppercase ${variantes[variant]}`}
+      style={{ width: size, height: size, fontSize: Math.max(8, size * 0.3) }}
     >
       {nombre.slice(0, 2)}
     </div>

@@ -11,24 +11,12 @@ export function resultadoDe(p: Partido): ResultadoPartido {
   return "empatado";
 }
 
-/** Recibe partidos jugados (cualquier orden) y devuelve el balance V/E/D. */
-export function balanceDe(partidos: Partido[]) {
-  return partidos.reduce(
-    (acc, p) => {
-      const r = resultadoDe(p);
-      if (r === "ganado") acc.victorias += 1;
-      else if (r === "empatado") acc.empates += 1;
-      else acc.derrotas += 1;
-      return acc;
-    },
-    { victorias: 0, empates: 0, derrotas: 0 },
-  );
-}
-
-/** Recibe partidos jugados ordenados del más reciente al más antiguo. */
-export function rachaDe(partidosDesc: Partido[], cantidad = 5): ResultadoPartido[] {
-  return partidosDesc.slice(0, cantidad).map(resultadoDe);
-}
+/** Letra y colores de cada resultado, iguales en todo el sitio. */
+export const RESULTADO_UI: Record<ResultadoPartido, { letra: string; nombre: string; fondo: string; texto: string }> = {
+  ganado: { letra: "G", nombre: "Victoria", fondo: "bg-emerald-500", texto: "text-emerald-600" },
+  empatado: { letra: "E", nombre: "Empate", fondo: "bg-amber-400", texto: "text-amber-500" },
+  perdido: { letra: "P", nombre: "Derrota", fondo: "bg-red-500", texto: "text-red-500" },
+};
 
 export function goleadoresDe(
   eventos: EventoPartido[],
@@ -42,7 +30,9 @@ export function goleadoresDe(
     conteo.set(e.jugador_id, (conteo.get(e.jugador_id) ?? 0) + 1);
   }
 
-  return Array.from(conteo.entries()).map(([jugadorId, cantidad]) => {
+  return Array.from(conteo.entries())
+    .sort((a, b) => b[1] - a[1])
+    .map(([jugadorId, cantidad]) => {
     const jugador = jugadoresMap.get(jugadorId);
     const nombre = jugador ? nombreCompleto(jugador) : "Jugador";
     return cantidad > 1 ? `${nombre} (${cantidad})` : nombre;
@@ -187,5 +177,69 @@ export function jugadorDelPartidoDe(
   const evento = eventos.find((e) => e.partido_id === partidoId && e.tipo === "mvp");
   if (!evento) return null;
   const jugador = jugadoresMap.get(evento.jugador_id);
-  return jugador ? jugador.apodo || nombreCompleto(jugador) : null;
+  return jugador ? nombreCompleto(jugador) : null;
+}
+
+export interface BalanceAgrupado {
+  clave: string;
+  nombre: string;
+  pj: number;
+  pg: number;
+  pe: number;
+  pp: number;
+  gf: number;
+  gc: number;
+  efectividad: number;
+}
+
+/** Agrupa partidos jugados y calcula el balance de cada grupo, en orden de aparicion. */
+export function balancePorGrupo(
+  partidos: Partido[],
+  grupoDe: (p: Partido) => { clave: string; nombre: string } | null,
+): BalanceAgrupado[] {
+  const grupos = new Map<string, { nombre: string; partidos: Partido[] }>();
+  for (const p of partidos) {
+    const grupo = grupoDe(p);
+    if (!grupo) continue;
+    if (!grupos.has(grupo.clave)) grupos.set(grupo.clave, { nombre: grupo.nombre, partidos: [] });
+    grupos.get(grupo.clave)!.partidos.push(p);
+  }
+
+  return Array.from(grupos.entries()).map(([clave, { nombre, partidos: ps }]) => {
+    const { pj, pg, pe, pp, gf, gc, efectividad } = estadisticasEquipoDe(ps);
+    return { clave, nombre, pj, pg, pe, pp, gf, gc, efectividad };
+  });
+}
+
+export interface GoleadaIndividual {
+  jugador: Jugador;
+  partido: Partido;
+  goles: number;
+}
+
+/** Mejores actuaciones goleadoras en un solo partido (2 goles o mas). */
+export function goleadasIndividualesDe(
+  eventos: EventoPartido[],
+  partidos: Partido[],
+  jugadoresMap: Map<string, Jugador>,
+  cantidad = 5,
+): GoleadaIndividual[] {
+  const partidosMap = new Map(partidos.map((p) => [p.id, p]));
+  const conteo = new Map<string, GoleadaIndividual>();
+
+  for (const e of eventos) {
+    if (e.tipo !== "gol") continue;
+    const jugador = jugadoresMap.get(e.jugador_id);
+    const partido = partidosMap.get(e.partido_id);
+    if (!jugador || !partido) continue;
+    const clave = `${e.partido_id}:${e.jugador_id}`;
+    const fila = conteo.get(clave) ?? { jugador, partido, goles: 0 };
+    fila.goles += 1;
+    conteo.set(clave, fila);
+  }
+
+  return Array.from(conteo.values())
+    .filter((f) => f.goles >= 2)
+    .sort((a, b) => b.goles - a.goles || b.partido.fecha.localeCompare(a.partido.fecha))
+    .slice(0, cantidad);
 }

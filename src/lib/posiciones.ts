@@ -66,3 +66,8 @@ const NOMBRES_GRUPO = ["Arqueros", "Defensores", "Mediocampistas", "Delanteros",
 export function nombreGrupoPosicion(posicion: string | null): string {
   return NOMBRES_GRUPO[ordenPosicion(posicion)];
 }
+
+/** En la liga hay otro equipo llamado "TIMBA FC": comparamos el nombre exacto. */
+export function esLaTimba(equipoNombre: string): boolean {
+  return equipoNombre.trim().toUpperCase().replace(/\s+/g, " ") === "LA TIMBA";
+}

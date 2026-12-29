@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { conAviso } from "@/lib/avisos";
 import { createClient } from "@/lib/supabase/server";
 import { parsearFilasPartidos } from "@/lib/importarPartidos";
 
@@ -14,19 +15,17 @@ export async function createPartido(formData: FormData) {
   const rival = String(formData.get("rival") ?? "").trim();
   const condicion = String(formData.get("condicion") ?? "local");
 
-  if (!fecha || !rival) return;
+  if (!fecha || !rival) redirect(conAviso("/admin/partidos", "partido-error"));
 
-  await supabase.from("partidos").insert({
-    torneo_id,
-    fecha,
-    hora,
-    rival,
-    condicion,
-    estado: "programado",
-  });
+  const { data, error } = await supabase
+    .from("partidos")
+    .insert({ torneo_id, fecha, hora, rival, condicion, estado: "programado" })
+    .select("id")
+    .single();
+  if (error) redirect(conAviso("/admin/partidos", "partido-error"));
 
-  revalidatePath("/admin/partidos");
-  revalidatePath("/fixture");
+  revalidatePath("/", "layout");
+  redirect(conAviso(`/admin/partidos/${data.id}`, "partido-creado"));
 }
 
 export async function importarPartidos(formData: FormData) {
@@ -60,11 +59,7 @@ export async function importarPartidos(formData: FormData) {
     redirect(`/admin/partidos/importar?error=${encodeURIComponent(error.message)}`);
   }
 
-  revalidatePath("/admin/partidos");
-  revalidatePath("/fixture");
-  revalidatePath("/resultados");
-  revalidatePath("/estadisticas");
-  revalidatePath("/");
+  revalidatePath("/", "layout");
   redirect(`/admin/partidos?importados=${validas.length}`);
 }
 
@@ -85,59 +80,55 @@ export async function updatePartido(id: string, formData: FormData) {
   const goles_contra =
     estado === "jugado" && golesContraRaw !== "" ? Number(golesContraRaw) : null;
 
-  await supabase
+  const ruta = `/admin/partidos/${id}`;
+  if (!fecha || !rival) redirect(conAviso(ruta, "guardado-error"));
+
+  const { data, error } = await supabase
     .from("partidos")
     .update({ torneo_id, fecha, hora, rival, condicion, estado, goles_favor, goles_contra })
-    .eq("id", id);
+    .eq("id", id)
+    .select("id");
+  if (error || data.length === 0) redirect(conAviso(ruta, "guardado-error"));
 
-  revalidatePath("/admin/partidos");
-  revalidatePath(`/admin/partidos/${id}`);
-  revalidatePath("/fixture");
-  revalidatePath("/resultados");
-  revalidatePath("/estadisticas");
-  revalidatePath("/");
+  revalidatePath("/", "layout");
+  redirect(conAviso(ruta, "guardado"));
 }
 
 export async function deletePartido(formData: FormData) {
   const id = String(formData.get("id") ?? "");
   if (!id) return;
   const supabase = await createClient();
-  await supabase.from("partidos").delete().eq("id", id);
-  revalidatePath("/admin/partidos");
-  revalidatePath("/fixture");
-  revalidatePath("/resultados");
+  const { error } = await supabase.from("partidos").delete().eq("id", id);
+  revalidatePath("/", "layout");
+  redirect(conAviso("/admin/partidos", error ? "eliminado-error" : "eliminado"));
 }
 
+const TIPOS_EVENTO = ["gol", "asistencia", "amarilla", "roja", "mvp"];
+const TOPE_POR_CARGA = 20;
+
+/** Cada gol/asistencia/tarjeta es una fila: "3 goles" inserta tres. */
 export async function addEvento(partidoId: string, formData: FormData) {
+  const ruta = `/admin/partidos/${partidoId}`;
   const jugador_id = String(formData.get("jugador_id") ?? "");
   const tipo = String(formData.get("tipo") ?? "");
-  const minutoRaw = formData.get("minuto");
-  const minuto = minutoRaw && minutoRaw !== "" ? Number(minutoRaw) : null;
+  const pedida = Number(formData.get("cantidad") ?? 1);
+  if (!jugador_id || !TIPOS_EVENTO.includes(tipo) || !Number.isInteger(pedida) || pedida < 1) {
+    redirect(conAviso(ruta, "evento-error"));
+  }
 
-  if (!jugador_id || !tipo) return;
-
+  const cantidad = tipo === "mvp" || tipo === "roja" ? 1 : Math.min(pedida, TOPE_POR_CARGA);
   const supabase = await createClient();
-  await supabase.from("eventos_partido").insert({
-    partido_id: partidoId,
-    jugador_id,
-    tipo,
-    minuto,
-  });
+  const { error } = await supabase
+    .from("eventos_partido")
+    .insert(Array.from({ length: cantidad }, () => ({ partido_id: partidoId, jugador_id, tipo })));
+  if (error) redirect(conAviso(ruta, "evento-error"));
 
-  revalidatePath(`/admin/partidos/${partidoId}`);
-  revalidatePath("/resultados");
-  revalidatePath("/estadisticas");
+  revalidatePath("/", "layout");
 }
 
-export async function deleteEvento(formData: FormData) {
-  const id = String(formData.get("id") ?? "");
-  const partidoId = String(formData.get("partido_id") ?? "");
-  if (!id) return;
-
+export async function deleteEventos(ids: string[]) {
+  if (ids.length === 0) return;
   const supabase = await createClient();
-  await supabase.from("eventos_partido").delete().eq("id", id);
-
-  revalidatePath(`/admin/partidos/${partidoId}`);
-  revalidatePath("/resultados");
-  revalidatePath("/estadisticas");
+  await supabase.from("eventos_partido").delete().in("id", ids);
+  revalidatePath("/", "layout");
 }

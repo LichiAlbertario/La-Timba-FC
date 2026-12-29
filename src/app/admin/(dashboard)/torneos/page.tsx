@@ -2,17 +2,23 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import type { Torneo } from "@/types/database";
 import { createTorneo, deleteTorneo } from "./actions";
+import { Aviso } from "@/components/admin/Aviso";
 import { ConfirmSubmitButton } from "@/components/admin/ConfirmSubmitButton";
+import { SubmitButton } from "@/components/admin/SubmitButton";
 import {
   cardClass,
   dangerButtonClass,
   inputClass,
   labelClass,
   linkButtonClass,
-  primaryButtonClass,
 } from "@/lib/admin-ui";
 
-export default async function TorneosPage() {
+export default async function TorneosPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ aviso?: string }>;
+}) {
+  const { aviso } = await searchParams;
   const supabase = await createClient();
   const { data: torneos } = await supabase
     .from("torneos")
@@ -22,6 +28,7 @@ export default async function TorneosPage() {
   return (
     <div className="flex flex-col gap-6">
       <h1 className="text-xl font-bold text-timba-navy-dark">Torneos</h1>
+      <Aviso codigo={aviso} />
 
       <form action={createTorneo} className={`${cardClass} flex flex-col gap-3`}>
         <p className="font-semibold text-timba-navy">Nuevo torneo</p>
@@ -43,9 +50,7 @@ export default async function TorneosPage() {
           <input type="checkbox" name="activo" className="h-4 w-4" />
           Marcar como torneo activo
         </label>
-        <button type="submit" className={`${primaryButtonClass} self-start`}>
-          Crear torneo
-        </button>
+        <SubmitButton>Crear torneo</SubmitButton>
       </form>
 
       <div className="flex flex-col gap-3">

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { esLaTimba } from "@/lib/posiciones";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export const dynamic = "force-dynamic";
@@ -39,6 +40,12 @@ function endpointDePosiciones() {
 function headersDeLiga(): HeadersInit {
   const appHeader = process.env.LIGA_APP_HEADER;
   return appHeader ? { nombreappheader: appHeader } : {};
+}
+
+/** Los de La Timba si esta en la tabla; si no, la suma de todos. */
+function partidosJugados(filas: { equipo_nombre: string; pj: number }[]) {
+  const propia = filas.find((f) => esLaTimba(f.equipo_nombre));
+  return propia ? propia.pj : filas.reduce((total, f) => total + f.pj, 0);
 }
 
 /**
@@ -114,14 +121,32 @@ export async function GET(request: Request) {
       throw new Error("El endpoint respondió sin posiciones");
     }
 
-    const { error: errorDelete } = await supabase
+    const { data: guardadas, error: errorGuardadas } = await supabase
       .from("tabla_posiciones")
-      .delete()
+      .select("id, equipo_nombre, pj")
       .eq("torneo_id", torneoActivo.id);
-    if (errorDelete) throw errorDelete;
+    if (errorGuardadas) throw errorGuardadas;
+
+    // Los partidos jugados nunca bajan dentro de un torneo: si bajaron, la liga
+    // arranco una temporada nueva y pisariamos la tabla final de la anterior.
+    if (partidosJugados(filas) < partidosJugados(guardadas)) {
+      return NextResponse.json({
+        ok: false,
+        motivo:
+          "La liga reinició la tabla. Se conservó la guardada: creá el torneo nuevo en el admin y marcalo como activo.",
+      });
+    }
 
     const { error: errorInsert } = await supabase.from("tabla_posiciones").insert(filas);
     if (errorInsert) throw errorInsert;
+
+    if (guardadas.length > 0) {
+      const { error: errorDelete } = await supabase
+        .from("tabla_posiciones")
+        .delete()
+        .in("id", guardadas.map((g) => g.id));
+      if (errorDelete) throw errorDelete;
+    }
 
     return NextResponse.json({ ok: true, filas: filas.length });
   } catch (error) {

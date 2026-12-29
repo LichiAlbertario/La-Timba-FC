@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { hoyArgentina } from "@/lib/format";
 import type {
   CamisetaEscudo,
   EstadisticaJugador,
@@ -37,7 +38,7 @@ export async function getProximoPartido(
   torneoId?: string | null,
 ): Promise<Partido | null> {
   const supabase = await createClient();
-  const hoy = new Date().toISOString().slice(0, 10);
+  const hoy = hoyArgentina();
   let query = supabase
     .from("partidos")
     .select("*")
@@ -55,7 +56,7 @@ export async function getProximoPartido(
 
 export async function getFixture(torneoId?: string | null): Promise<Partido[]> {
   const supabase = await createClient();
-  const hoy = new Date().toISOString().slice(0, 10);
+  const hoy = hoyArgentina();
   let query = supabase
     .from("partidos")
     .select("*")
@@ -212,7 +213,9 @@ export async function getTablaPosiciones(
     .from("tabla_posiciones")
     .select("*")
     .order("zona_nombre", { ascending: true })
-    .order("puntos", { ascending: false });
+    .order("puntos", { ascending: false })
+    .order("dg", { ascending: false })
+    .order("gf", { ascending: false });
 
   if (torneoId) query = query.eq("torneo_id", torneoId);
 
@@ -252,9 +255,7 @@ export async function getEstadisticasJugadores(
       rojas: 0,
       jugadorDelPartido: 0,
       partidosJugados: 0,
-      golesMasAsistencias: 0,
       promedioGoles: 0,
-      promedioAsistencias: 0,
     });
   }
 
@@ -289,9 +290,7 @@ export async function getEstadisticasJugadores(
 
   for (const fila of base.values()) {
     fila.partidosJugados = partidosPorJugador.get(fila.jugador_id)?.size ?? 0;
-    fila.golesMasAsistencias = fila.goles + fila.asistencias;
     fila.promedioGoles = fila.partidosJugados > 0 ? fila.goles / fila.partidosJugados : 0;
-    fila.promedioAsistencias = fila.partidosJugados > 0 ? fila.asistencias / fila.partidosJugados : 0;
   }
 
   return Array.from(base.values()).sort(
@@ -299,16 +298,37 @@ export async function getEstadisticasJugadores(
   );
 }
 
-export async function getPartidosConFormacion(): Promise<Partido[]> {
+export interface FormacionConPartido {
+  id: string;
+  esquema: string;
+  partido: Partido;
+  titulares: { slot: string; jugador: Jugador }[];
+}
+
+/** Formaciones con al menos un titular cargado, de la mas reciente a la mas antigua. */
+export async function getFormaciones(torneoId?: string | null): Promise<FormacionConPartido[]> {
   const supabase = await createClient();
   const { data } = await supabase
     .from("formaciones")
-    .select("created_at, partido:partidos(*)")
-    .order("created_at", { ascending: false });
+    .select("id, esquema, partido:partidos(*), jugadores:formacion_jugadores(posicion_slot, titular, jugador:jugadores(*))");
 
-  return ((data ?? []) as unknown as { partido: Partido | null }[])
-    .map((d) => d.partido)
-    .filter((p): p is Partido => p !== null);
+  const filas = (data ?? []) as unknown as {
+    id: string;
+    esquema: string;
+    partido: Partido | null;
+    jugadores: { posicion_slot: string; titular: boolean; jugador: Jugador | null }[];
+  }[];
+
+  return filas
+    .flatMap(({ id, esquema, partido, jugadores }) => {
+      const titulares = jugadores.flatMap((f) =>
+        f.titular && f.jugador ? [{ slot: f.posicion_slot, jugador: f.jugador }] : [],
+      );
+      if (!partido || titulares.length === 0) return [];
+      if (torneoId && partido.torneo_id !== torneoId) return [];
+      return [{ id, esquema, partido, titulares }];
+    })
+    .sort((a, b) => b.partido.fecha.localeCompare(a.partido.fecha));
 }
 
 export async function getFormacionDePartido(partidoId: string): Promise<{

@@ -1,4 +1,5 @@
-const INSTAGRAM_URL = "https://www.instagram.com/latimbafc_/";
+import { InstagramIcon } from "@/components/site/InstagramIcon";
+import { INSTAGRAM_URL } from "@/lib/instagram";
 
 export function Footer() {
   return (
@@ -16,18 +17,7 @@ export function Footer() {
           aria-label="Instagram de La Timba FC"
           className="flex items-center gap-2 rounded-full border border-black/[0.08] px-3 py-1.5 text-xs font-semibold text-timba-navy-dark transition hover:border-timba-gold hover:text-timba-gold"
         >
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            className="h-4 w-4"
-            aria-hidden="true"
-          >
-            <rect x="3" y="3" width="18" height="18" rx="5.5" />
-            <circle cx="12" cy="12" r="4" />
-            <circle cx="17.3" cy="6.7" r="1.1" fill="currentColor" stroke="none" />
-          </svg>
+          <InstagramIcon className="h-4 w-4" />
           @latimbafc_
         </a>
       </div>

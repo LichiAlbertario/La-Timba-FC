@@ -3,14 +3,19 @@ import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import type { CamisetaEscudo } from "@/types/database";
 import { updateCamisetaEscudo } from "../actions";
-import { cardClass, inputClass, labelClass, primaryButtonClass } from "@/lib/admin-ui";
+import { Aviso } from "@/components/admin/Aviso";
+import { SubmitButton } from "@/components/admin/SubmitButton";
+import { cardClass, inputClass, labelClass } from "@/lib/admin-ui";
 
 export default async function EditarCamisetaEscudoPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ aviso?: string }>;
 }) {
   const { id } = await params;
+  const { aviso } = await searchParams;
   const supabase = await createClient();
   const { data: item } = await supabase
     .from("camisetas_escudos")
@@ -25,6 +30,7 @@ export default async function EditarCamisetaEscudoPage({
   return (
     <div className="flex flex-col gap-6">
       <h1 className="text-xl font-bold text-timba-navy-dark">Editar ítem</h1>
+      <Aviso codigo={aviso} />
 
       <form action={updateWithId} encType="multipart/form-data" className={`${cardClass} flex flex-col gap-3`}>
         <div className="relative aspect-square w-32 overflow-hidden rounded-lg bg-timba-navy/5">
@@ -60,9 +66,7 @@ export default async function EditarCamisetaEscudoPage({
           <input id="imagen" name="imagen" type="file" accept="image/*" className="text-sm" />
         </div>
 
-        <button type="submit" className={`${primaryButtonClass} self-start`}>
-          Guardar cambios
-        </button>
+        <SubmitButton>Guardar cambios</SubmitButton>
       </form>
     </div>
   );

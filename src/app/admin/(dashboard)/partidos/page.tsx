@@ -2,7 +2,10 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import type { Partido, Torneo } from "@/types/database";
 import { createPartido } from "./actions";
-import { cardClass, inputClass, labelClass, linkButtonClass, primaryButtonClass } from "@/lib/admin-ui";
+import { Aviso } from "@/components/admin/Aviso";
+import { Desplegable } from "@/components/admin/Desplegable";
+import { SubmitButton } from "@/components/admin/SubmitButton";
+import { cardClass, inputClass, labelClass, linkButtonClass } from "@/lib/admin-ui";
 
 const estadoLabel: Record<Partido["estado"], string> = {
   programado: "Programado",
@@ -13,9 +16,9 @@ const estadoLabel: Record<Partido["estado"], string> = {
 export default async function PartidosPage({
   searchParams,
 }: {
-  searchParams: Promise<{ importados?: string }>;
+  searchParams: Promise<{ importados?: string; aviso?: string }>;
 }) {
-  const { importados } = await searchParams;
+  const { importados, aviso } = await searchParams;
   const supabase = await createClient();
   const [{ data: partidos }, { data: torneos }] = await Promise.all([
     supabase.from("partidos").select("*").order("fecha", { ascending: false }),
@@ -31,55 +34,54 @@ export default async function PartidosPage({
         </Link>
       </div>
 
+      <Aviso codigo={aviso} />
       {importados && (
         <p className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-700">
           Se importaron {importados} {importados === "1" ? "partido" : "partidos"} correctamente.
         </p>
       )}
 
-      <form action={createPartido} className={`${cardClass} flex flex-col gap-3`}>
-        <p className="font-semibold text-timba-navy">Nuevo partido</p>
-
-        <div className="flex flex-col gap-1">
-          <label className={labelClass} htmlFor="torneo_id">Torneo</label>
-          <select id="torneo_id" name="torneo_id" className={inputClass}>
-            <option value="">Sin torneo</option>
-            {(torneos as Torneo[] | null)?.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.nombre}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div className="grid grid-cols-2 gap-3">
+      <Desplegable titulo="+ Nuevo partido" abierto={aviso === "partido-error"}>
+        <form action={createPartido} className="flex flex-col gap-3">
           <div className="flex flex-col gap-1">
-            <label className={labelClass} htmlFor="fecha">Fecha</label>
-            <input id="fecha" name="fecha" type="date" required className={inputClass} />
+            <label className={labelClass} htmlFor="torneo_id">Torneo</label>
+            <select id="torneo_id" name="torneo_id" className={inputClass}>
+              <option value="">Sin torneo</option>
+              {(torneos as Torneo[] | null)?.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.nombre}
+                </option>
+              ))}
+            </select>
           </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div className="flex flex-col gap-1">
+              <label className={labelClass} htmlFor="fecha">Fecha</label>
+              <input id="fecha" name="fecha" type="date" required className={inputClass} />
+            </div>
+            <div className="flex flex-col gap-1">
+              <label className={labelClass} htmlFor="hora">Hora</label>
+              <input id="hora" name="hora" type="time" className={inputClass} />
+            </div>
+          </div>
+
           <div className="flex flex-col gap-1">
-            <label className={labelClass} htmlFor="hora">Hora</label>
-            <input id="hora" name="hora" type="time" className={inputClass} />
+            <label className={labelClass} htmlFor="rival">Rival</label>
+            <input id="rival" name="rival" required className={inputClass} />
           </div>
-        </div>
 
-        <div className="flex flex-col gap-1">
-          <label className={labelClass} htmlFor="rival">Rival</label>
-          <input id="rival" name="rival" required className={inputClass} />
-        </div>
+          <div className="flex flex-col gap-1">
+            <label className={labelClass} htmlFor="condicion">Condición</label>
+            <select id="condicion" name="condicion" className={inputClass}>
+              <option value="local">Local</option>
+              <option value="visitante">Visitante</option>
+            </select>
+          </div>
 
-        <div className="flex flex-col gap-1">
-          <label className={labelClass} htmlFor="condicion">Condición</label>
-          <select id="condicion" name="condicion" className={inputClass}>
-            <option value="local">Local</option>
-            <option value="visitante">Visitante</option>
-          </select>
-        </div>
-
-        <button type="submit" className={`${primaryButtonClass} self-start`}>
-          Crear partido
-        </button>
-      </form>
+          <SubmitButton>Crear partido</SubmitButton>
+        </form>
+      </Desplegable>
 
       <div className="flex flex-col gap-3">
         {(partidos as Partido[] | null)?.map((p) => (
@@ -102,7 +104,7 @@ export default async function PartidosPage({
                   : estadoLabel[p.estado]}
               </p>
             </div>
-            <span className={linkButtonClass}>Abrir</span>
+            <span className={linkButtonClass}>Editar</span>
           </Link>
         ))}
         {partidos?.length === 0 && (

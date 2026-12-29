@@ -3,16 +3,21 @@ import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import type { Jugador } from "@/types/database";
 import { updateJugador } from "../actions";
-import { cardClass, inputClass, labelClass, primaryButtonClass } from "@/lib/admin-ui";
+import { Aviso } from "@/components/admin/Aviso";
+import { SubmitButton } from "@/components/admin/SubmitButton";
+import { cardClass, inputClass, labelClass } from "@/lib/admin-ui";
 import { POSICIONES } from "@/lib/posiciones";
 import { nombreCompleto } from "@/lib/format";
 
 export default async function EditarJugadorPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ aviso?: string }>;
 }) {
   const { id } = await params;
+  const { aviso } = await searchParams;
   const supabase = await createClient();
   const { data: jugador } = await supabase
     .from("jugadores")
@@ -27,6 +32,7 @@ export default async function EditarJugadorPage({
   return (
     <div className="flex flex-col gap-6">
       <h1 className="text-xl font-bold text-timba-navy-dark">Editar jugador</h1>
+      <Aviso codigo={aviso} />
 
       <form
         action={updateJugadorWithId}
@@ -41,11 +47,11 @@ export default async function EditarJugadorPage({
 
         <div className="grid grid-cols-2 gap-3">
           <div className="flex flex-col gap-1">
-            <label className={labelClass} htmlFor="nombre">Nombre</label>
+            <label className={labelClass} htmlFor="nombre">Nombre <span className="text-red-600">*</span></label>
             <input id="nombre" name="nombre" required defaultValue={jugador.nombre} className={inputClass} />
           </div>
           <div className="flex flex-col gap-1">
-            <label className={labelClass} htmlFor="apellido">Apellido</label>
+            <label className={labelClass} htmlFor="apellido">Apellido <span className="text-red-600">*</span></label>
             <input
               id="apellido"
               name="apellido"
@@ -75,7 +81,7 @@ export default async function EditarJugadorPage({
           <label className={labelClass} htmlFor="posicion">Posición</label>
           <select id="posicion" name="posicion" defaultValue={jugador.posicion ?? ""} className={inputClass}>
             <option value="">Sin especificar</option>
-            {POSICIONES.map((p) => (
+            {Array.from(new Set<string>([...POSICIONES, ...(jugador.posicion ? [jugador.posicion] : [])])).map((p) => (
               <option key={p} value={p}>
                 {p}
               </option>
@@ -90,9 +96,7 @@ export default async function EditarJugadorPage({
           <input type="checkbox" name="activo" defaultChecked={jugador.activo} className="h-4 w-4" />
           Jugador activo
         </label>
-        <button type="submit" className={`${primaryButtonClass} self-start`}>
-          Guardar cambios
-        </button>
+        <SubmitButton>Guardar cambios</SubmitButton>
       </form>
     </div>
   );

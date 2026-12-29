@@ -3,14 +3,19 @@ import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import type { Rival } from "@/types/database";
 import { updateRival } from "../actions";
-import { cardClass, inputClass, labelClass, primaryButtonClass } from "@/lib/admin-ui";
+import { Aviso } from "@/components/admin/Aviso";
+import { SubmitButton } from "@/components/admin/SubmitButton";
+import { cardClass, inputClass, labelClass } from "@/lib/admin-ui";
 
 export default async function EditarRivalPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ aviso?: string }>;
 }) {
   const { id } = await params;
+  const { aviso } = await searchParams;
   const supabase = await createClient();
   const { data: rival } = await supabase
     .from("rivales")
@@ -25,6 +30,7 @@ export default async function EditarRivalPage({
   return (
     <div className="flex flex-col gap-6">
       <h1 className="text-xl font-bold text-timba-navy-dark">Editar rival</h1>
+      <Aviso codigo={aviso} />
 
       <form action={updateWithId} encType="multipart/form-data" className={`${cardClass} flex flex-col gap-3`}>
         {rival.escudo_url && (
@@ -43,9 +49,7 @@ export default async function EditarRivalPage({
           <input id="escudo" name="escudo" type="file" accept="image/*" className="text-sm" />
         </div>
 
-        <button type="submit" className={`${primaryButtonClass} self-start`}>
-          Guardar cambios
-        </button>
+        <SubmitButton>Guardar cambios</SubmitButton>
       </form>
     </div>
   );

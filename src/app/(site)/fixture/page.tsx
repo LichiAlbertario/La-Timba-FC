@@ -11,7 +11,7 @@ export default async function FixturePage() {
   const torneo = await getTorneoActivo();
   const [partidos, escudosRivales] = await Promise.all([
     getFixture(torneo?.id),
-    getEscudosRivales(torneo?.id),
+    getEscudosRivales(),
   ]);
 
   return (
@@ -25,7 +25,7 @@ export default async function FixturePage() {
               <EscudoRival nombre={p.rival} escudoUrl={buscarEscudoRival(escudosRivales, p.rival)} />
               <div>
                 <p className="font-semibold text-timba-navy-dark">vs. {p.rival}</p>
-                <p className="text-sm capitalize text-black/40">
+                <p className="text-sm text-black/50 first-letter:uppercase">
                   {formatFechaLarga(p.fecha)}
                   {p.hora ? ` · ${p.hora.slice(0, 5)} hs` : ""}
                 </p>

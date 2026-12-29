@@ -1,11 +1,13 @@
+import Image from "next/image";
+import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getEventosPorPartidos, getJugadores, getPartidoPorId } from "@/lib/queries";
-import { resultadoDe } from "@/lib/stats";
+import { getEventosPorPartidos, getFormacionDePartido, getJugadores, getPartidoPorId, getTorneos } from "@/lib/queries";
+import { RESULTADO_UI, resultadoDe } from "@/lib/stats";
 import { buscarEscudoRival, getEscudosRivales } from "@/lib/escudos-rivales";
-import { PageHeader } from "@/components/site/PageHeader";
+import { Cancha } from "@/components/site/Cancha";
 import { EscudoRival } from "@/components/site/EscudoRival";
-import { cardClass, tableHeadClass } from "@/lib/site-ui";
-import { formatFechaLarga, nombreCompleto } from "@/lib/format";
+import { cardClass, displayTitleClass, eyebrowClass, tableHeadClass } from "@/lib/site-ui";
+import { formatFechaCorta, nombreCompleto } from "@/lib/format";
 import type { Jugador } from "@/types/database";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
@@ -23,21 +25,17 @@ interface FilaJugador {
   mvp: boolean;
 }
 
-const colores = {
-  ganado: "text-emerald-600",
-  perdido: "text-red-500",
-  empatado: "text-black/60",
-} as const;
-
 export default async function ResultadoPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const partido = await getPartidoPorId(id);
   if (!partido || partido.estado !== "jugado") notFound();
 
-  const [eventos, jugadores, escudosRivales] = await Promise.all([
+  const [eventos, jugadores, escudosRivales, torneos, { formacion, titulares, suplentes }] = await Promise.all([
     getEventosPorPartidos([id]),
-    getJugadores(),
-    getEscudosRivales(partido.torneo_id),
+    getJugadores(false),
+    getEscudosRivales(),
+    getTorneos(),
+    getFormacionDePartido(id),
   ]);
 
   const jugadoresMap = new Map(jugadores.map((j) => [j.id, j]));
@@ -71,63 +69,121 @@ export default async function ResultadoPage({ params }: { params: Promise<{ id: 
       (a.jugador.numero ?? 99) - (b.jugador.numero ?? 99),
   );
 
-  const resultado = resultadoDe(partido);
+  const ui = RESULTADO_UI[resultadoDe(partido)];
+  const torneo = torneos.find((t) => t.id === partido.torneo_id);
+  const hayFormacion = formacion !== null && titulares.length > 0;
+  const columnas = [
+    { titulo: "Goles", valor: (f: FilaJugador) => f.goles },
+    { titulo: "Asistencias", valor: (f: FilaJugador) => f.asistencias },
+    { titulo: "Amarillas", valor: (f: FilaJugador) => f.amarillas },
+    { titulo: "Rojas", valor: (f: FilaJugador) => f.rojas },
+  ].filter((c) => c.titulo !== "Asistencias" || filas.some((f) => f.asistencias > 0));
+
+  const escudoTimba = (
+    <div className="flex flex-col items-center gap-2 text-center">
+      <Image src="/escudo-card.png" alt="" width={64} height={64} unoptimized className="rounded-full" />
+      <span className="font-semibold text-timba-navy-dark">La Timba</span>
+    </div>
+  );
+  const escudoRival = (
+    <div className="flex flex-col items-center gap-2 text-center">
+      <EscudoRival
+        nombre={partido.rival}
+        escudoUrl={buscarEscudoRival(escudosRivales, partido.rival)}
+        size={64}
+      />
+      <span className="font-semibold text-timba-navy-dark">{partido.rival}</span>
+    </div>
+  );
 
   return (
     <div>
-      <PageHeader eyebrow="Resultados" title={`vs ${partido.rival}`} />
+      <Link href="/resultados" className="text-sm font-medium text-timba-navy hover:underline">
+        ← Resultados
+      </Link>
+      <h1 className={`${displayTitleClass} mb-6 mt-2`}>vs. {partido.rival}</h1>
 
-      <div className={`${cardClass} mb-6 flex items-center gap-4`}>
-        <EscudoRival
-          nombre={partido.rival}
-          escudoUrl={buscarEscudoRival(escudosRivales, partido.rival)}
-          size={56}
-        />
-        <div>
-          <p className={`font-display text-2xl font-bold ${colores[resultado]}`}>
-            La Timba {partido.goles_favor ?? 0} - {partido.goles_contra ?? 0} {partido.rival}
-          </p>
-          <p className="text-sm capitalize text-black/50">
-            {formatFechaLarga(partido.fecha)} · {partido.condicion === "local" ? "Local" : "Visitante"}
-          </p>
+      <div className={`${cardClass} mb-6`}>
+        <div className="mx-auto grid max-w-xl grid-cols-[1fr_auto_1fr] items-center gap-4">
+          {escudoTimba}
+          <div className="text-center">
+            <p className="whitespace-nowrap font-display text-5xl font-semibold tabular-nums text-timba-navy-dark">
+              {partido.goles_favor ?? 0} - {partido.goles_contra ?? 0}
+            </p>
+            <p className={`mt-1 text-sm font-semibold ${ui.texto}`}>{ui.nombre}</p>
+          </div>
+          {escudoRival}
         </div>
+        <p className="mt-5 text-center text-sm text-black/50">
+          {[
+            formatFechaCorta(partido.fecha),
+            partido.hora && `${partido.hora.slice(0, 5)} hs`,
+            partido.condicion === "local" ? "Local" : "Visitante",
+            torneo?.nombre,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        </p>
       </div>
 
-      <div className={`${cardClass} overflow-x-auto`}>
-        <table className="w-full min-w-[420px] text-sm">
-          <thead>
-            <tr className={tableHeadClass}>
-              <th className="px-2 py-2 text-left">Jugador</th>
-              <th className="px-2 py-2 text-center">⚽</th>
-              <th className="px-2 py-2 text-center">🅰️</th>
-              <th className="px-2 py-2 text-center">🟨</th>
-              <th className="px-2 py-2 text-center">🟥</th>
-              <th className="px-2 py-2 text-center">🏅</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filas.map(({ jugador, goles, asistencias, amarillas, rojas, mvp }) => (
-              <tr key={jugador.id} className="border-t border-black/5">
-                <td className="px-2 py-2 font-medium text-timba-navy-dark">
-                  {jugador.numero != null ? `#${jugador.numero} ` : ""}
-                  {jugador.apodo || nombreCompleto(jugador)}
-                </td>
-                <td className="px-2 py-2 text-center tabular-nums">{goles || ""}</td>
-                <td className="px-2 py-2 text-center tabular-nums">{asistencias || ""}</td>
-                <td className="px-2 py-2 text-center tabular-nums">{amarillas || ""}</td>
-                <td className="px-2 py-2 text-center tabular-nums">{rojas || ""}</td>
-                <td className="px-2 py-2 text-center">{mvp ? "⭐" : ""}</td>
+      <div className={hayFormacion ? "grid grid-cols-1 items-start gap-6 lg:grid-cols-[3fr_2fr]" : ""}>
+        <div className={`${cardClass} overflow-x-auto`}>
+          <table className="w-full text-sm">
+            <thead>
+              <tr className={tableHeadClass}>
+                <th className="py-2 pr-2">Jugador</th>
+                {columnas.map((c) => (
+                  <th key={c.titulo} className="px-2 py-2 text-center">
+                    {c.titulo}
+                  </th>
+                ))}
               </tr>
-            ))}
-            {filas.length === 0 && (
-              <tr>
-                <td colSpan={6} className="px-2 py-6 text-center text-black/50">
-                  No hay goles, asistencias ni tarjetas cargadas para este partido.
-                </td>
-              </tr>
+            </thead>
+            <tbody>
+              {filas.map((f) => (
+                <tr key={f.jugador.id} className="border-t border-black/5">
+                  <td className="py-2 pr-2 font-medium text-timba-navy-dark">
+                    <Link href={`/plantel/${f.jugador.id}`} className="hover:underline">
+                      {nombreCompleto(f.jugador)}
+                    </Link>
+                    {f.mvp && (
+                      <span className="ml-2 rounded-full bg-timba-gold/20 px-2 py-0.5 text-xs font-semibold text-timba-navy-dark">
+                        Figura
+                      </span>
+                    )}
+                  </td>
+                  {columnas.map((c) => (
+                    <td key={c.titulo} className="px-2 py-2 text-center tabular-nums">
+                      {c.valor(f) || <span className="text-black/20">–</span>}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+              {filas.length === 0 && (
+                <tr>
+                  <td colSpan={columnas.length + 1} className="py-6 text-center text-black/50">
+                    No hay goles ni tarjetas cargadas para este partido.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+
+        {hayFormacion && (
+          <div className={cardClass}>
+            <p className={`${eyebrowClass} mb-3`}>Formación · {formacion.esquema}</p>
+            <Cancha
+              esquema={formacion.esquema}
+              jugadorPorSlot={new Map(titulares.map((t) => [t.slot, t.jugador]))}
+            />
+            {suplentes.length > 0 && (
+              <p className="mt-3 text-sm text-black/60">
+                <span className="font-semibold">Suplentes:</span> {suplentes.map(nombreCompleto).join(", ")}
+              </p>
             )}
-          </tbody>
-        </table>
+          </div>
+        )}
       </div>
     </div>
   );

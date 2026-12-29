@@ -1,70 +1,37 @@
-"use client";
+import Link from "next/link";
+import { abreviarRival, formatFechaCorta } from "@/lib/format";
+import { RESULTADO_UI, resultadoDe } from "@/lib/stats";
+import type { Partido } from "@/types/database";
 
-import { useState } from "react";
-import type { ResultadoPartido } from "@/lib/stats";
-
-const colorPorResultado: Record<ResultadoPartido, string> = {
-  ganado: "bg-emerald-500",
-  empatado: "bg-black/20",
-  perdido: "bg-red-500",
-};
-
-const letraPorResultado: Record<ResultadoPartido, string> = {
-  ganado: "G",
-  empatado: "E",
-  perdido: "P",
-};
-
-const nombrePorResultado: Record<ResultadoPartido, string> = {
-  ganado: "Victoria",
-  empatado: "Empate",
-  perdido: "Derrota",
-};
-
-export function ResultadoReciente({
-  resultado,
-  abreviatura,
-  marcador,
-  rival,
-  fecha,
-  torneoNombre,
-}: {
-  resultado: ResultadoPartido;
-  abreviatura: string;
-  marcador: string;
-  rival: string;
-  fecha: string;
-  torneoNombre: string;
-}) {
-  const [abierto, setAbierto] = useState(false);
+/** Circulo G/E/P: al apoyarse muestra el partido, al tocarlo lleva a su pagina. */
+export function ResultadoReciente({ partido, torneoNombre }: { partido: Partido; torneoNombre?: string }) {
+  const ui = RESULTADO_UI[resultadoDe(partido)];
+  const marcador = `${partido.goles_favor ?? 0}-${partido.goles_contra ?? 0}`;
 
   return (
-    <button
-      type="button"
-      onClick={() => setAbierto((v) => !v)}
-      onBlur={() => setAbierto(false)}
-      className="group relative flex flex-col items-center gap-1"
+    <Link
+      href={`/resultados/${partido.id}`}
+      aria-label={`${ui.nombre} ${marcador} contra ${partido.rival}`}
+      className="group relative flex min-w-0 flex-col items-center gap-1"
     >
       <span
-        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold text-white ${colorPorResultado[resultado]}`}
+        className={`flex aspect-square w-10 max-w-full items-center justify-center rounded-full text-sm font-bold text-white transition-transform group-hover:scale-110 ${ui.fondo}`}
       >
-        {letraPorResultado[resultado]}
+        {ui.letra}
       </span>
-      <span className="text-[10px] font-semibold uppercase tracking-wide text-black/50">{abreviatura}</span>
-      <span className="text-[10px] tabular-nums text-black/40">{marcador}</span>
+      <span className="text-[10px] font-semibold uppercase tracking-wide text-black/50">
+        {abreviarRival(partido.rival)}
+      </span>
+      <span className="text-[10px] tabular-nums text-black/50">{marcador}</span>
 
-      <div
-        className={`pointer-events-none absolute bottom-full left-1/2 z-10 mb-2 w-40 -translate-x-1/2 rounded-xl bg-timba-navy-dark px-3 py-2 text-left text-white shadow-lg transition-opacity duration-150 ${
-          abierto ? "opacity-100" : "opacity-0"
-        } group-hover:opacity-100`}
-      >
-        <p className="truncate text-xs font-semibold">{rival}</p>
-        <p className="text-[11px] text-white/70">{fecha}</p>
-        <p className="text-[11px] text-white/70">
-          {marcador} · {nombrePorResultado[resultado]}
-        </p>
-        <p className="truncate text-[11px] text-white/50">{torneoNombre}</p>
-      </div>
-    </button>
+      <span className="pointer-events-none absolute bottom-full hidden sm:block left-1/2 z-10 mb-2 w-44 -translate-x-1/2 rounded-xl bg-timba-navy-dark px-3 py-2 text-left text-white opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100">
+        <span className="block truncate text-xs font-semibold">vs. {partido.rival}</span>
+        <span className="block text-[11px] text-white/70">{formatFechaCorta(partido.fecha)}</span>
+        <span className="block text-[11px] text-white/70">
+          {marcador} · {ui.nombre}
+        </span>
+        {torneoNombre && <span className="block truncate text-[11px] text-white/50">{torneoNombre}</span>}
+      </span>
+    </Link>
   );
 }

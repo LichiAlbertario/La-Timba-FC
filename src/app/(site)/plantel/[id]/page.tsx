@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getEstadisticasDeJugador, getJugadorPorId } from "@/lib/queries";
 import { PageHeader } from "@/components/site/PageHeader";
@@ -29,7 +30,7 @@ export default async function JugadorPage({ params }: { params: Promise<{ id: st
 
   return (
     <div>
-      <PageHeader eyebrow="Plantel" title={jugador.apodo || nombreCompleto(jugador)} />
+      <PageHeader eyebrow="Plantel" title={nombreCompleto(jugador)} />
 
       <div className={`${cardClass} mb-6 flex items-center gap-4`}>
         <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-full bg-timba-navy/10">
@@ -63,21 +64,25 @@ export default async function JugadorPage({ params }: { params: Promise<{ id: st
       <p className={`${eyebrowClass} mb-3`}>Partido a partido</p>
       <div className="flex flex-col gap-3">
         {stats.detalle.map(({ partido, goles, asistencias, amarillas, rojas, jugadorDelPartido }) => (
-          <div key={partido.id} className={`${cardClass} flex items-center justify-between gap-3`}>
+          <Link
+            key={partido.id}
+            href={`/resultados/${partido.id}`}
+            className={`${cardClass} flex items-center justify-between gap-3 transition hover:border-timba-blue hover:shadow-md`}
+          >
             <div>
               <p className="font-semibold text-timba-navy-dark">
                 La Timba {partido.goles_favor ?? 0} - {partido.goles_contra ?? 0} {partido.rival}
               </p>
               <p className="text-sm text-black/40">{formatFechaCorta(partido.fecha)}</p>
             </div>
-            <div className="flex gap-2 text-sm text-black/60">
-              {goles > 0 && <span>⚽ {goles}</span>}
-              {asistencias > 0 && <span>🅰️ {asistencias}</span>}
-              {amarillas > 0 && <span>🟨 {amarillas}</span>}
-              {rojas > 0 && <span>🟥 {rojas}</span>}
-              {jugadorDelPartido && <span>🏅</span>}
+            <div className="flex flex-col items-end text-sm text-black/60">
+              {goles > 0 && <span>{goles} {goles === 1 ? "gol" : "goles"}</span>}
+              {asistencias > 0 && <span>{asistencias} {asistencias === 1 ? "asistencia" : "asistencias"}</span>}
+              {amarillas > 0 && <span>{amarillas === 1 ? "Amarilla" : `${amarillas} amarillas`}</span>}
+              {rojas > 0 && <span>Roja</span>}
+              {jugadorDelPartido && <span className="font-semibold text-timba-navy">Figura</span>}
             </div>
-          </div>
+          </Link>
         ))}
         {stats.detalle.length === 0 && (
           <p className="text-sm text-black/50">Todavía no hay partidos jugados registrados.</p>

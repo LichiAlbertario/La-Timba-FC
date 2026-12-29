@@ -54,7 +54,7 @@ export default async function PlantelPage() {
                   <div>
                     <p className="font-semibold text-timba-navy-dark transition-colors group-hover:font-bold group-hover:text-timba-navy">
                       {j.numero != null && <span className="text-black/40">#{j.numero} </span>}
-                      {j.apodo || nombreCompleto(j)}
+                      {nombreCompleto(j)}
                     </p>
                     <p className="text-xs text-black/40">{j.posicion ?? "—"}</p>
                   </div>

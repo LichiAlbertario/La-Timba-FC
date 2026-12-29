@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { Suspense } from "react";
+import { DatosFaltantes } from "@/components/admin/DatosFaltantes";
 import { Calendar, Camera, Shield, Shirt, Trophy, UserCog, Users } from "lucide-react";
 
 const secciones = [
@@ -35,7 +37,7 @@ const secciones = [
   {
     href: "/admin/instagram",
     titulo: "Instagram",
-    descripcion: "Pegar embeds de posts puntuales",
+    descripcion: "Pegar links de posts puntuales",
     icon: Camera,
   },
   {
@@ -74,6 +76,9 @@ export default function AdminHomePage() {
           </Link>
         ))}
       </div>
+      <Suspense>
+        <DatosFaltantes />
+      </Suspense>
     </div>
   );
 }

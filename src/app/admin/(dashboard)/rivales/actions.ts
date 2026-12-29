@@ -2,40 +2,39 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { conAviso } from "@/lib/avisos";
 import { createClient } from "@/lib/supabase/server";
 import { subirImagenAClub } from "@/lib/storage";
 
-function revalidarTodo() {
-  revalidatePath("/admin/rivales");
-  revalidatePath("/");
-  revalidatePath("/fixture");
-  revalidatePath("/resultados");
-}
-
 export async function createRival(formData: FormData) {
   const nombre = String(formData.get("nombre") ?? "").trim();
-  if (!nombre) return;
+  if (!nombre) redirect(conAviso("/admin/rivales", "rival-error"));
 
   const supabase = await createClient();
-  const escudo_url = await subirImagenAClub(supabase, formData.get("escudo"), "rivales");
+  const escudo_url = await subirImagenAClub(supabase, formData.get("escudo"), "rivales").catch(() => false as const);
+  if (escudo_url === false) redirect(conAviso("/admin/rivales", "rival-error"));
 
-  await supabase.from("rivales").insert({ nombre, escudo_url });
-  revalidarTodo();
+  const { error } = await supabase.from("rivales").insert({ nombre, escudo_url });
+  revalidatePath("/", "layout");
+  redirect(conAviso("/admin/rivales", error ? "rival-error" : "rival-creado"));
 }
 
 export async function updateRival(id: string, formData: FormData) {
   const nombre = String(formData.get("nombre") ?? "").trim();
-  if (!nombre) return;
+  const ruta = `/admin/rivales/${id}`;
+  if (!nombre) redirect(conAviso(ruta, "guardado-error"));
 
   const supabase = await createClient();
-  const nuevoEscudo = await subirImagenAClub(supabase, formData.get("escudo"), "rivales");
+  const nuevoEscudo = await subirImagenAClub(supabase, formData.get("escudo"), "rivales").catch(() => false as const);
+  if (nuevoEscudo === false) redirect(conAviso(ruta, "guardado-error"));
 
   const update: Record<string, unknown> = { nombre };
   if (nuevoEscudo) update.escudo_url = nuevoEscudo;
 
-  await supabase.from("rivales").update(update).eq("id", id);
-  revalidarTodo();
-  redirect("/admin/rivales");
+  const { data, error } = await supabase.from("rivales").update(update).eq("id", id).select("id");
+  if (error || data.length === 0) redirect(conAviso(ruta, "guardado-error"));
+  revalidatePath("/", "layout");
+  redirect(conAviso("/admin/rivales", "guardado"));
 }
 
 export async function deleteRival(formData: FormData) {
@@ -43,6 +42,7 @@ export async function deleteRival(formData: FormData) {
   if (!id) return;
 
   const supabase = await createClient();
-  await supabase.from("rivales").delete().eq("id", id);
-  revalidarTodo();
+  const { error } = await supabase.from("rivales").delete().eq("id", id);
+  revalidatePath("/", "layout");
+  redirect(conAviso("/admin/rivales", error ? "eliminado-error" : "eliminado"));
 }

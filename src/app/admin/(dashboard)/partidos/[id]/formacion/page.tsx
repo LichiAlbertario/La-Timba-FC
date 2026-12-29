@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import type { FormacionJugador, Jugador, Partido } from "@/types/database";
@@ -7,85 +8,92 @@ import {
   agregarSuplente,
   crearFormacion,
   eliminarFormacion,
+  espejarFormacion,
   guardarTitulares,
   quitarSuplente,
 } from "./actions";
+import { Aviso } from "@/components/admin/Aviso";
 import { ConfirmSubmitButton } from "@/components/admin/ConfirmSubmitButton";
-import { cardClass, dangerButtonClass, inputClass, labelClass, primaryButtonClass } from "@/lib/admin-ui";
+import { EsquemaSelect } from "@/components/admin/EsquemaSelect";
+import { SubmitButton } from "@/components/admin/SubmitButton";
+import {
+  cardClass,
+  dangerButtonClass,
+  inputClass,
+  labelClass,
+  linkButtonClass,
+  primaryButtonClass,
+} from "@/lib/admin-ui";
 import { nombreCompleto } from "@/lib/format";
+
+function etiquetaJugador(j: Jugador) {
+  return `${j.numero != null ? `#${j.numero} ` : ""}${nombreCompleto(j)}${j.activo ? "" : " (inactivo)"}`;
+}
+
+function etiquetaLado(indice: number, total: number) {
+  if (total === 1) return null;
+  if (indice === 0) return "derecha";
+  return indice === total - 1 ? "izquierda" : null;
+}
 
 export default async function FormacionPartidoPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ aviso?: string }>;
 }) {
   const { id } = await params;
+  const { aviso } = await searchParams;
   const supabase = await createClient();
 
   const [{ data: partido }, { data: jugadores }, { data: formacion }] = await Promise.all([
     supabase.from("partidos").select("*").eq("id", id).maybeSingle<Partido>(),
-    supabase.from("jugadores").select("*").eq("activo", true).order("numero", { ascending: true }),
-    supabase.from("formaciones").select("*").eq("partido_id", id).maybeSingle(),
+    supabase.from("jugadores").select("*").order("numero", { ascending: true }),
+    supabase
+      .from("formaciones")
+      .select("*, formacion_jugadores(*)")
+      .eq("partido_id", id)
+      .maybeSingle<{ id: string; esquema: string; formacion_jugadores: FormacionJugador[] }>(),
   ]);
 
   if (!partido) notFound();
 
   const jugadoresList = (jugadores as Jugador[] | null) ?? [];
-
-  let formacionJugadores: FormacionJugador[] = [];
-  if (formacion) {
-    const { data } = await supabase
-      .from("formacion_jugadores")
-      .select("*")
-      .eq("formacion_id", formacion.id);
-    formacionJugadores = data ?? [];
-  }
-
   const jugadorPorId = new Map(jugadoresList.map((j) => [j.id, j]));
-  const titularPorSlot = new Map(
-    formacionJugadores.filter((f) => f.titular).map((f) => [f.posicion_slot, f.jugador_id]),
-  );
-  const suplentes = formacionJugadores.filter((f) => !f.titular);
+  const convocados = formacion?.formacion_jugadores ?? [];
+  const titulares = convocados.filter((f) => f.titular);
+  const suplentes = convocados.filter((f) => !f.titular);
+  const titularPorSlot = new Map(titulares.map((f) => [f.posicion_slot, f.jugador_id]));
+  const idsConvocados = new Set(convocados.map((f) => f.jugador_id));
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-xl font-bold text-timba-navy-dark">Formación · vs {partido.rival}</h1>
+      <div className="flex items-center gap-3">
+        <h1 className="text-xl font-bold text-timba-navy-dark">Formación · vs {partido.rival}</h1>
+        <Link href={`/admin/partidos/${id}`} className={linkButtonClass}>
+          Volver al partido
+        </Link>
+      </div>
+      <Aviso codigo={aviso} />
 
       {!formacion ? (
-        <form action={crearFormacion.bind(null, id)} className={`${cardClass} flex flex-col gap-3`}>
-          <p className="font-semibold text-timba-navy">Definir esquema</p>
-          <div className="flex flex-col gap-1">
-            <label className={labelClass} htmlFor="esquema">
-              Esquema (ej. 4-4-2, 4-3-3, 3-5-2)
-            </label>
-            <input id="esquema" name="esquema" required placeholder="4-4-2" className={inputClass} />
-          </div>
-          <button type="submit" className={`${primaryButtonClass} self-start`}>
-            Crear formación
-          </button>
+        <form action={crearFormacion.bind(null, id)} className={`${cardClass} flex flex-col gap-4`}>
+          <EsquemaSelect />
+          <SubmitButton>Crear formación</SubmitButton>
         </form>
       ) : (
         <>
-          <form
-            action={actualizarEsquema.bind(null, formacion.id, id)}
-            className={`${cardClass} flex flex-wrap items-end gap-3`}
-          >
-            <div className="flex flex-col gap-1">
-              <label className={labelClass} htmlFor="esquema">Esquema</label>
-              <input
-                id="esquema"
-                name="esquema"
-                required
-                defaultValue={formacion.esquema}
-                className={inputClass}
-              />
-            </div>
-            <button type="submit" className={primaryButtonClass}>
-              Actualizar esquema
-            </button>
-            <form action={eliminarFormacion} className="ml-auto">
-              <input type="hidden" name="formacion_id" value={formacion.id} />
-              <input type="hidden" name="partido_id" value={id} />
+          <div className={`${cardClass} flex flex-col gap-4`}>
+            <form
+              key={formacion.esquema}
+              action={actualizarEsquema.bind(null, formacion.id, id)}
+              className="flex flex-col gap-4"
+            >
+              <EsquemaSelect inicial={formacion.esquema} />
+              <SubmitButton>Actualizar esquema</SubmitButton>
+            </form>
+            <form action={eliminarFormacion.bind(null, formacion.id, id)}>
               <ConfirmSubmitButton
                 confirmMessage="¿Eliminar la formación de este partido?"
                 className={dangerButtonClass}
@@ -93,62 +101,73 @@ export default async function FormacionPartidoPage({
                 Eliminar formación
               </ConfirmSubmitButton>
             </form>
-          </form>
+          </div>
 
-          <form
-            action={guardarTitulares.bind(null, formacion.id, id, formacion.esquema)}
-            className={`${cardClass} flex flex-col gap-5`}
-          >
-            <p className="font-semibold text-timba-navy">Titulares</p>
-            {slotsAgrupados(formacion.esquema).map((grupo) => (
-              <div key={grupo.etiqueta} className="flex flex-col gap-2">
-                <p className={labelClass}>{grupo.etiqueta}</p>
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                  {grupo.slots.map((s) => (
-                    <select
-                      key={s.slot}
-                      name={`slot_${s.slot}`}
-                      defaultValue={titularPorSlot.get(s.slot) ?? ""}
-                      className={inputClass}
-                    >
-                      <option value="">— vacío —</option>
-                      {jugadoresList.map((j) => (
-                        <option key={j.id} value={j.id}>
-                          {j.numero != null ? `#${j.numero} ` : ""}
-                          {j.nombre}
-                        </option>
-                      ))}
-                    </select>
-                  ))}
-                </div>
-              </div>
-            ))}
-            <button type="submit" className={`${primaryButtonClass} self-start`}>
-              Guardar titulares
-            </button>
-          </form>
+          <div className={`${cardClass} flex flex-col gap-5`}>
+            <div>
+              <p className="font-semibold text-timba-navy">Titulares</p>
+              <p className="text-sm text-black/60">
+                Cargá cada línea <strong>de derecha a izquierda</strong>, mirando hacia el arco rival: el 1 es
+                el que juega más a la derecha.
+              </p>
+            </div>
+            <form
+              key={`${formacion.esquema}:${JSON.stringify([...titularPorSlot])}`}
+              action={guardarTitulares.bind(null, formacion.id, id, formacion.esquema)}
+              className="flex flex-col gap-5"
+            >
+              {slotsAgrupados(formacion.esquema).map((grupo) => (
+                <fieldset key={grupo.etiqueta} className="flex flex-col gap-2">
+                  <legend className="mb-2 font-semibold text-timba-navy-dark">{grupo.etiqueta}</legend>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    {grupo.slots.map((s, i) => (
+                      <label key={s.slot} className={`${labelClass} flex min-w-0 flex-col gap-1`}>
+                        {[i + 1, etiquetaLado(i, grupo.slots.length)].filter(Boolean).join(" · ")}
+                        <select
+                          name={`slot_${s.slot}`}
+                          defaultValue={titularPorSlot.get(s.slot) ?? ""}
+                          className={inputClass}
+                        >
+                          <option value="">— vacío —</option>
+                          {jugadoresList.map((j) => (
+                            <option key={j.id} value={j.id}>
+                              {etiquetaJugador(j)}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+              ))}
+              <SubmitButton>Guardar titulares</SubmitButton>
+            </form>
+            {titulares.length > 0 && (
+              <form
+                action={espejarFormacion.bind(null, formacion.id, id, formacion.esquema)}
+                className="flex flex-wrap items-center gap-3 border-t border-black/5 pt-4"
+              >
+                <SubmitButton className={linkButtonClass}>Dar vuelta la formación</SubmitButton>
+                <p className="text-sm text-black/50">Si quedó al revés, cambia derecha por izquierda.</p>
+              </form>
+            )}
+          </div>
 
           <div className={`${cardClass} flex flex-col gap-3`}>
             <p className="font-semibold text-timba-navy">Suplentes</p>
 
             <form action={agregarSuplente.bind(null, formacion.id, id)} className="flex items-end gap-2">
-              <select name="jugador_id" required className={`${inputClass} flex-1`}>
+              <select name="jugador_id" required aria-label="Suplente" className={`${inputClass} min-w-0 flex-1`}>
                 <option value="">Elegir jugador</option>
                 {jugadoresList
-                  .filter(
-                    (j) =>
-                      !titularPorSlot.has(j.id) ? true : ![...titularPorSlot.values()].includes(j.id),
-                  )
+                  .filter((j) => !idsConvocados.has(j.id))
                   .map((j) => (
                     <option key={j.id} value={j.id}>
-                      {j.numero != null ? `#${j.numero} ` : ""}
-                      {nombreCompleto(j)}
+                      {etiquetaJugador(j)}
                     </option>
                   ))}
               </select>
-              <button type="submit" className={primaryButtonClass}>
-                Agregar
-              </button>
+              <SubmitButton className={primaryButtonClass}>Agregar</SubmitButton>
             </form>
 
             <div className="flex flex-col divide-y divide-black/5">
@@ -157,12 +176,9 @@ export default async function FormacionPartidoPage({
                 return (
                   <div key={s.id} className="flex items-center justify-between py-2">
                     <span className="text-sm text-timba-navy-dark">
-                      {jugador?.numero != null ? `#${jugador.numero} ` : ""}
-                      {jugador ? nombreCompleto(jugador) : "Jugador eliminado"}
+                      {jugador ? etiquetaJugador(jugador) : "Jugador eliminado"}
                     </span>
-                    <form action={quitarSuplente}>
-                      <input type="hidden" name="id" value={s.id} />
-                      <input type="hidden" name="partido_id" value={id} />
+                    <form action={quitarSuplente.bind(null, s.id)}>
                       <ConfirmSubmitButton confirmMessage="¿Quitar del banco?" className={dangerButtonClass}>
                         Quitar
                       </ConfirmSubmitButton>

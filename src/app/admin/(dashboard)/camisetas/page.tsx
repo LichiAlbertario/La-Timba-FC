@@ -3,67 +3,70 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import type { CamisetaEscudo } from "@/types/database";
 import { createCamisetaEscudo, deleteCamisetaEscudo } from "./actions";
+import { Aviso } from "@/components/admin/Aviso";
+import { Desplegable } from "@/components/admin/Desplegable";
 import { ConfirmSubmitButton } from "@/components/admin/ConfirmSubmitButton";
+import { SubmitButton } from "@/components/admin/SubmitButton";
 import {
   cardClass,
   dangerButtonClass,
   inputClass,
   labelClass,
   linkButtonClass,
-  primaryButtonClass,
 } from "@/lib/admin-ui";
 
-export default async function CamisetasAdminPage() {
+export default async function CamisetasAdminPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ aviso?: string }>;
+}) {
+  const { aviso } = await searchParams;
   const supabase = await createClient();
   const { data: items } = await supabase
     .from("camisetas_escudos")
     .select("*")
+    .order("temporada", { ascending: false })
     .order("orden", { ascending: true });
 
   return (
     <div className="flex flex-col gap-6">
       <h1 className="text-xl font-bold text-timba-navy-dark">Camisetas y escudos</h1>
+      <Aviso codigo={aviso} />
 
-      <form
-        action={createCamisetaEscudo}
-        encType="multipart/form-data"
-        className={`${cardClass} flex flex-col gap-3`}
-      >
-        <p className="font-semibold text-timba-navy">Nuevo ítem</p>
-
-        <div className="flex flex-col gap-1">
-          <label className={labelClass} htmlFor="tipo">Tipo</label>
-          <select id="tipo" name="tipo" className={inputClass}>
-            <option value="camiseta">Camiseta</option>
-            <option value="escudo">Escudo</option>
-          </select>
-        </div>
-
-        <div className="grid grid-cols-2 gap-3">
+      <Desplegable titulo="+ Nueva camiseta o escudo" abierto={aviso === "item-error"}>
+        <form action={createCamisetaEscudo} encType="multipart/form-data" className="flex flex-col gap-3">
           <div className="flex flex-col gap-1">
-            <label className={labelClass} htmlFor="temporada">Temporada</label>
-            <input id="temporada" name="temporada" placeholder="2026" className={inputClass} />
+            <label className={labelClass} htmlFor="tipo">Tipo</label>
+            <select id="tipo" name="tipo" className={inputClass}>
+              <option value="camiseta">Camiseta</option>
+              <option value="escudo">Escudo</option>
+            </select>
           </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div className="flex flex-col gap-1">
+              <label className={labelClass} htmlFor="temporada">Temporada</label>
+              <input id="temporada" name="temporada" placeholder="2026" className={inputClass} />
+            </div>
+            <div className="flex flex-col gap-1">
+              <label className={labelClass} htmlFor="orden">Orden</label>
+              <input id="orden" name="orden" type="number" defaultValue={0} className={inputClass} />
+            </div>
+          </div>
+
           <div className="flex flex-col gap-1">
-            <label className={labelClass} htmlFor="orden">Orden</label>
-            <input id="orden" name="orden" type="number" defaultValue={0} className={inputClass} />
+            <label className={labelClass} htmlFor="descripcion">Descripción</label>
+            <input id="descripcion" name="descripcion" placeholder="Titular azul marino" className={inputClass} />
           </div>
-        </div>
 
-        <div className="flex flex-col gap-1">
-          <label className={labelClass} htmlFor="descripcion">Descripción</label>
-          <input id="descripcion" name="descripcion" placeholder="Titular azul marino" className={inputClass} />
-        </div>
+          <div className="flex flex-col gap-1">
+            <label className={labelClass} htmlFor="imagen">Imagen</label>
+            <input id="imagen" name="imagen" type="file" accept="image/*" required className="text-sm" />
+          </div>
 
-        <div className="flex flex-col gap-1">
-          <label className={labelClass} htmlFor="imagen">Imagen</label>
-          <input id="imagen" name="imagen" type="file" accept="image/*" required className="text-sm" />
-        </div>
-
-        <button type="submit" className={`${primaryButtonClass} self-start`}>
-          Agregar
-        </button>
-      </form>
+          <SubmitButton>Agregar</SubmitButton>
+        </form>
+      </Desplegable>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {(items as CamisetaEscudo[] | null)?.map((item) => (

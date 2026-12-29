@@ -1,45 +1,68 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { conAviso, type CodigoAviso } from "@/lib/avisos";
+import { modalidadDe, slotsDeEsquema } from "@/lib/formacion";
 import { createClient } from "@/lib/supabase/server";
-import { slotsDeEsquema } from "@/lib/formacion";
+
+type FilaTitular = { formacion_id: string; jugador_id: string; posicion_slot: string; titular: true };
+
+function volver(partidoId: string, codigo: CodigoAviso): never {
+  revalidatePath("/", "layout");
+  redirect(conAviso(`/admin/partidos/${partidoId}/formacion`, codigo));
+}
+
+function leerEsquema(formData: FormData): string | null {
+  const esquema = String(formData.get("esquema") ?? "").replace(/\s/g, "");
+  return /^[1-9](-[1-9])+$/.test(esquema) && modalidadDe(esquema) ? esquema : null;
+}
 
 export async function crearFormacion(partidoId: string, formData: FormData) {
-  const esquema = String(formData.get("esquema") ?? "").trim();
-  if (!esquema) return;
+  const esquema = leerEsquema(formData);
+  if (!esquema) volver(partidoId, "formacion-esquema");
 
   const supabase = await createClient();
-  await supabase.from("formaciones").insert({ partido_id: partidoId, esquema });
-
-  revalidatePath(`/admin/partidos/${partidoId}/formacion`);
-  revalidatePath("/formaciones");
+  const { error } = await supabase.from("formaciones").insert({ partido_id: partidoId, esquema });
+  volver(partidoId, error ? "formacion-error" : "guardado");
 }
 
-export async function actualizarEsquema(
-  formacionId: string,
-  partidoId: string,
-  formData: FormData,
-) {
-  const esquema = String(formData.get("esquema") ?? "").trim();
-  if (!esquema) return;
+export async function actualizarEsquema(formacionId: string, partidoId: string, formData: FormData) {
+  const esquema = leerEsquema(formData);
+  if (!esquema) volver(partidoId, "formacion-esquema");
 
   const supabase = await createClient();
-  await supabase.from("formaciones").update({ esquema }).eq("id", formacionId);
-
-  revalidatePath(`/admin/partidos/${partidoId}/formacion`);
-  revalidatePath("/formaciones");
+  const { data, error } = await supabase
+    .from("formaciones")
+    .update({ esquema })
+    .eq("id", formacionId)
+    .select("id");
+  volver(partidoId, error || data.length === 0 ? "formacion-error" : "guardado");
 }
 
-export async function eliminarFormacion(formData: FormData) {
-  const formacionId = String(formData.get("formacion_id") ?? "");
-  const partidoId = String(formData.get("partido_id") ?? "");
-  if (!formacionId) return;
-
+export async function eliminarFormacion(formacionId: string, partidoId: string) {
   const supabase = await createClient();
-  await supabase.from("formaciones").delete().eq("id", formacionId);
+  const { error } = await supabase.from("formaciones").delete().eq("id", formacionId);
+  volver(partidoId, error ? "eliminado-error" : "eliminado");
+}
 
-  revalidatePath(`/admin/partidos/${partidoId}/formacion`);
-  revalidatePath("/formaciones");
+/** Reemplaza los titulares. Si falla la carga de los nuevos, vuelve a poner los que estaban. */
+async function reemplazarTitulares(formacionId: string, filas: FilaTitular[]): Promise<boolean> {
+  const supabase = await createClient();
+  const { data: anteriores, error } = await supabase
+    .from("formacion_jugadores")
+    .delete()
+    .eq("formacion_id", formacionId)
+    .eq("titular", true)
+    .select("*");
+  if (error) return false;
+  if (filas.length === 0) return true;
+
+  const { error: errorInsert } = await supabase.from("formacion_jugadores").insert(filas);
+  if (errorInsert && anteriores.length > 0) {
+    await supabase.from("formacion_jugadores").insert(anteriores);
+  }
+  return !errorInsert;
 }
 
 export async function guardarTitulares(
@@ -48,62 +71,57 @@ export async function guardarTitulares(
   esquema: string,
   formData: FormData,
 ) {
-  const supabase = await createClient();
-  const slots = slotsDeEsquema(esquema);
-
-  await supabase
-    .from("formacion_jugadores")
-    .delete()
-    .eq("formacion_id", formacionId)
-    .eq("titular", true);
-
-  const filas = slots
+  const filas = slotsDeEsquema(esquema)
     .map((s) => ({
       formacion_id: formacionId,
       jugador_id: String(formData.get(`slot_${s.slot}`) ?? ""),
       posicion_slot: s.slot,
-      titular: true,
+      titular: true as const,
     }))
     .filter((f) => f.jugador_id);
 
-  if (filas.length > 0) {
-    await supabase.from("formacion_jugadores").insert(filas);
-  }
-
-  revalidatePath(`/admin/partidos/${partidoId}/formacion`);
-  revalidatePath("/formaciones");
+  if (new Set(filas.map((f) => f.jugador_id)).size !== filas.length) volver(partidoId, "formacion-repetido");
+  volver(partidoId, (await reemplazarTitulares(formacionId, filas)) ? "guardado" : "formacion-error");
 }
 
-export async function agregarSuplente(
-  formacionId: string,
-  partidoId: string,
-  formData: FormData,
-) {
+/** Da vuelta la formacion: el que esta a la derecha pasa a la izquierda, linea por linea. */
+export async function espejarFormacion(formacionId: string, partidoId: string, esquema: string) {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("formacion_jugadores")
+    .select("jugador_id, posicion_slot")
+    .eq("formacion_id", formacionId)
+    .eq("titular", true);
+  if (error) volver(partidoId, "formacion-error");
+
+  const slots = slotsDeEsquema(esquema);
+  const filas = data.flatMap(({ jugador_id, posicion_slot }) => {
+    const slot = slots.find((s) => s.slot === posicion_slot);
+    if (!slot) return [];
+    const linea = slots.filter((s) => s.linea === slot.linea);
+    const opuesto = linea[linea.length - 1 - slot.posicionEnLinea];
+    return [{ formacion_id: formacionId, jugador_id, posicion_slot: opuesto.slot, titular: true as const }];
+  });
+  volver(partidoId, (await reemplazarTitulares(formacionId, filas)) ? "guardado" : "formacion-error");
+}
+
+export async function agregarSuplente(formacionId: string, partidoId: string, formData: FormData) {
   const jugador_id = String(formData.get("jugador_id") ?? "");
   if (!jugador_id) return;
 
   const supabase = await createClient();
-  const posicion_slot = `SUP-${Date.now()}`;
-
-  await supabase.from("formacion_jugadores").insert({
+  const { error } = await supabase.from("formacion_jugadores").insert({
     formacion_id: formacionId,
     jugador_id,
-    posicion_slot,
+    posicion_slot: `SUP-${Date.now()}`,
     titular: false,
   });
-
-  revalidatePath(`/admin/partidos/${partidoId}/formacion`);
-  revalidatePath("/formaciones");
+  if (error) volver(partidoId, "formacion-error");
+  revalidatePath("/", "layout");
 }
 
-export async function quitarSuplente(formData: FormData) {
-  const id = String(formData.get("id") ?? "");
-  const partidoId = String(formData.get("partido_id") ?? "");
-  if (!id) return;
-
+export async function quitarSuplente(id: string) {
   const supabase = await createClient();
   await supabase.from("formacion_jugadores").delete().eq("id", id);
-
-  revalidatePath(`/admin/partidos/${partidoId}/formacion`);
-  revalidatePath("/formaciones");
+  revalidatePath("/", "layout");
 }

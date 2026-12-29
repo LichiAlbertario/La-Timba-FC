@@ -9,10 +9,7 @@ import type { EstadisticaJugador } from "@/types/database";
 type Columna =
   | "partidosJugados"
   | "goles"
-  | "asistencias"
-  | "golesMasAsistencias"
   | "promedioGoles"
-  | "promedioAsistencias"
   | "amarillas"
   | "rojas"
   | "jugadorDelPartido";
@@ -20,10 +17,7 @@ type Columna =
 const columnas: { key: Columna; etiqueta: string; formato?: (v: number) => string }[] = [
   { key: "partidosJugados", etiqueta: "PJ" },
   { key: "goles", etiqueta: "Goles" },
-  { key: "asistencias", etiqueta: "Asist." },
-  { key: "golesMasAsistencias", etiqueta: "G+A" },
   { key: "promedioGoles", etiqueta: "Prom. G", formato: (v) => v.toFixed(2) },
-  { key: "promedioAsistencias", etiqueta: "Prom. A", formato: (v) => v.toFixed(2) },
   { key: "amarillas", etiqueta: "Am." },
   { key: "rojas", etiqueta: "Roj." },
   { key: "jugadorDelPartido", etiqueta: "MVP" },
@@ -31,7 +25,7 @@ const columnas: { key: Columna; etiqueta: string; formato?: (v: number) => strin
 
 export function TablaEstadisticasCompleta({ jugadores }: { jugadores: EstadisticaJugador[] }) {
   const [orden, setOrden] = useState<{ columna: Columna; direccion: "asc" | "desc" }>({
-    columna: "golesMasAsistencias",
+    columna: "goles",
     direccion: "desc",
   });
 
@@ -66,7 +60,7 @@ export function TablaEstadisticasCompleta({ jugadores }: { jugadores: Estadistic
 
   return (
     <div className="-mx-2 overflow-x-auto px-2">
-      <table className="w-full min-w-[720px] text-sm">
+      <table className="w-full min-w-[560px] text-sm">
         <thead>
           <tr>
             <th className="pb-2 pr-2 text-left text-xs font-semibold uppercase tracking-wide text-black/40">

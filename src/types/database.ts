@@ -117,7 +117,5 @@ export interface EstadisticaJugador {
   rojas: number;
   jugadorDelPartido: number;
   partidosJugados: number;
-  golesMasAsistencias: number;
   promedioGoles: number;
-  promedioAsistencias: number;
 }

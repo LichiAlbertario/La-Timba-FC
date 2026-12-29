@@ -1,10 +1,17 @@
 import { createClient } from "@/lib/supabase/server";
 import type { InstagramPost } from "@/types/database";
 import { createInstagramPost, deleteInstagramPost } from "./actions";
+import { Aviso } from "@/components/admin/Aviso";
 import { ConfirmSubmitButton } from "@/components/admin/ConfirmSubmitButton";
-import { cardClass, dangerButtonClass, inputClass, labelClass, primaryButtonClass } from "@/lib/admin-ui";
+import { SubmitButton } from "@/components/admin/SubmitButton";
+import { cardClass, dangerButtonClass, inputClass, labelClass } from "@/lib/admin-ui";
 
-export default async function InstagramAdminPage() {
+export default async function InstagramAdminPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ aviso?: string }>;
+}) {
+  const { aviso } = await searchParams;
   const supabase = await createClient();
   const { data: posts } = await supabase
     .from("instagram_posts")
@@ -14,23 +21,22 @@ export default async function InstagramAdminPage() {
   return (
     <div className="flex flex-col gap-6">
       <h1 className="text-xl font-bold text-timba-navy-dark">Instagram</h1>
+      <Aviso codigo={aviso} />
 
       <form action={createInstagramPost} className={`${cardClass} flex flex-col gap-3`}>
         <p className="font-semibold text-timba-navy">Nuevo post</p>
         <p className="text-sm text-black/50">
-          En Instagram: abrí el post → menú (⋯) → Insertar (Embed) → Copiar código, y pegalo acá tal
-          cual.
+          En Instagram: abrí el post → Compartir → Copiar link, y pegalo acá.
         </p>
 
         <div className="flex flex-col gap-1">
-          <label className={labelClass} htmlFor="embed_code">Código de embed</label>
-          <textarea
+          <label className={labelClass} htmlFor="embed_code">Link del post</label>
+          <input
             id="embed_code"
             name="embed_code"
             required
-            rows={6}
-            placeholder="<blockquote class=&quot;instagram-media&quot; ...>...</blockquote>"
-            className={`${inputClass} font-mono text-xs`}
+            placeholder="https://www.instagram.com/p/..."
+            className={inputClass}
           />
         </div>
 
@@ -45,9 +51,7 @@ export default async function InstagramAdminPage() {
           </div>
         </div>
 
-        <button type="submit" className={`${primaryButtonClass} self-start`}>
-          Agregar post
-        </button>
+        <SubmitButton>Agregar post</SubmitButton>
       </form>
 
       <div className="flex flex-col gap-3">
