@@ -15,11 +15,17 @@ const COLUMNAS = [
 
 /** `compacta` deja solo PJ, DG y puntos, para que entre en una tarjeta. */
 export function TablaPosiciones({ filas, compacta = false }: { filas: TablaPosicionFila[]; compacta?: boolean }) {
-  // Las tablas cargadas a mano pueden traer solo la diferencia: sin goles, GF y GC no se muestran.
-  const sinGoles = filas.every((f) => f.gf === 0 && f.gc === 0) && filas.some((f) => f.dg !== 0);
-  const columnas = COLUMNAS.filter((c) =>
-    compacta ? c.key === "pj" || c.key === "dg" : !(sinGoles && (c.key === "gf" || c.key === "gc")),
-  );
+  // Las tablas cargadas a mano pueden venir incompletas (sin goles, o solo con partidos y puntos):
+  // una columna que no se conoce esta en cero para todos y no se muestra.
+  const sinDato = (...claves: (typeof COLUMNAS)[number]["key"][]) =>
+    filas.every((f) => claves.every((clave) => f[clave] === 0));
+  const conPartidos = !sinDato("pj");
+  const ocultas = new Set<string>([
+    ...(conPartidos && sinDato("pg", "pe", "pp") ? ["pg", "pe", "pp"] : []),
+    ...(conPartidos && sinDato("gf", "gc") ? ["gf", "gc"] : []),
+    ...(conPartidos && sinDato("gf", "gc", "dg") ? ["dg"] : []),
+  ]);
+  const columnas = COLUMNAS.filter((c) => !ocultas.has(c.key) && (!compacta || c.key === "pj" || c.key === "dg"));
   const celda = compacta ? "px-1.5 py-1.5" : "px-1 py-2 sm:px-2";
   // Con tres columnas angostas no entra todo: se prioriza el nombre del equipo.
   // En el celular la tabla completa deja GF y GC afuera (esta la diferencia) para que se vean los puntos.
