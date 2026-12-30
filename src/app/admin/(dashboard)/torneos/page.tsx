@@ -50,6 +50,10 @@ export default async function TorneosPage({
           <input type="checkbox" name="activo" className="h-4 w-4" />
           Marcar como torneo activo
         </label>
+        <p className="text-xs text-black/50">
+          Si todavía no empezó, dejalo sin marcar: Inicio lo muestra como &quot;Próximo torneo&quot; (con cuenta
+          regresiva si le ponés la fecha de inicio).
+        </p>
         <SubmitButton>Crear torneo</SubmitButton>
       </form>
 

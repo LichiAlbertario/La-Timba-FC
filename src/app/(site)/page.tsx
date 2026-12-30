@@ -22,6 +22,7 @@ import { TablaBalances } from "@/components/site/TablaBalances";
 import { formatFechaLarga, formatFechaCorta, partidoTargetIso } from "@/lib/format";
 import { balancePorGrupo, estadisticasEquipoDe, goleadoresDe, penalesDe } from "@/lib/stats";
 import { cardClass, eyebrowClass, eyebrowIconClass } from "@/lib/site-ui";
+import { separarNombre, sinEmpezar } from "@/lib/torneos";
 import { buscarEscudoRival, getEscudosRivales } from "@/lib/escudos-rivales";
 
 const verMasClass = "text-xs font-semibold text-timba-navy hover:underline";
@@ -51,6 +52,11 @@ export default async function InicioPage() {
 
   const proximo = proximosPartidos[0] ?? null;
   const siguientes = proximosPartidos.slice(1, 4);
+  // Sin partidos por delante ni torneo en juego, la tarjeta principal anuncia el torneo que viene.
+  const entreTorneos = !proximo && (!torneoActivo || sinEmpezar(torneoActivo));
+  // Vienen del mas nuevo al mas viejo, con los que no tienen fecha primero: el ultimo es el que arranca antes.
+  const proximoTorneo = entreTorneos ? torneos.findLast(sinEmpezar) : undefined;
+  const nombreProximo = proximoTorneo && separarNombre(proximoTorneo.nombre);
   const equipo = estadisticasEquipoDe(resultados);
   const nombreTorneo = new Map(torneos.map((t) => [t.id, t.nombre]));
   const jugadoresMap = new Map(jugadores.map((j) => [j.id, j]));
@@ -168,63 +174,90 @@ export default async function InicioPage() {
           <div className="absolute inset-0 bg-timba-navy-dark/55 mix-blend-multiply" />
           <div className="absolute inset-0 bg-gradient-to-b from-timba-navy-dark/15 via-timba-navy-dark/65 to-timba-navy-dark" />
 
-          <div className="relative flex flex-1 flex-col px-6 pt-8">
-            <p className="text-xs font-semibold uppercase tracking-widest text-timba-gold-light">
-              Próximo partido
-            </p>
-            <p className="mt-1 text-sm text-white/70">
-              {proximo
-                ? [
-                    proximo.torneo_id && nombreTorneo.get(proximo.torneo_id),
-                    proximo.condicion === "local" ? "Local" : "Visitante",
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")
-                : (torneoActivo?.nombre ?? "Fecha a confirmar")}
-            </p>
+          {entreTorneos ? (
+            <div className="relative flex flex-1 flex-col items-center px-6 pt-8">
+              <p className="text-xs font-semibold uppercase tracking-widest text-timba-gold-light">Próximo torneo</p>
+              {nombreProximo?.liga && <p className="mt-1 text-sm text-white/70">{nombreProximo.liga}</p>}
 
-            <div className="my-auto flex flex-col gap-8 py-7">
-              <div className="flex items-center justify-center gap-7">
-                <div className="flex w-24 flex-col items-center gap-2">
-                  <Image
-                    src="/escudo-card.webp"
-                    alt="Escudo La Timba FC"
-                    width={64}
-                    height={64}
-                    unoptimized
-                    className="rounded-full"
-                  />
-                  <span className="text-xs font-semibold uppercase text-white/80">La Timba</span>
-                </div>
-                <span className="text-sm text-white/50">vs.</span>
-                <div className="flex w-24 flex-col items-center gap-2">
-                  {proximo ? (
-                    <EscudoRival
-                      nombre={proximo.rival}
-                      escudoUrl={buscarEscudoRival(escudosRivales, proximo.rival)}
-                      size={64}
-                      variant="dark"
-                    />
-                  ) : (
-                    <span className="flex h-16 w-16 items-center justify-center rounded-full border border-dashed border-white/40 text-2xl font-bold text-white/60">
-                      ?
-                    </span>
-                  )}
-                  <span className="text-xs font-semibold uppercase text-white/80">
-                    {proximo?.rival ?? "A confirmar"}
-                  </span>
-                </div>
+              <div className="my-auto flex flex-col items-center gap-6 py-7">
+                <Image
+                  src="/escudo-grande.webp"
+                  alt="Escudo La Timba FC"
+                  width={168}
+                  height={168}
+                  priority
+                  unoptimized
+                  className="rounded-full drop-shadow-2xl"
+                />
+                <p className="font-display text-3xl font-semibold uppercase tracking-tight">
+                  {nombreProximo?.torneo ?? "A confirmar"}
+                </p>
+                {proximoTorneo?.fecha_inicio ? (
+                  <Countdown targetIso={partidoTargetIso(proximoTorneo.fecha_inicio, null)} />
+                ) : (
+                  <p className="text-sm text-white/70">Fecha de inicio a confirmar.</p>
+                )}
               </div>
-
-              {proximo ? (
-                <div className="flex justify-center">
-                  <Countdown targetIso={partidoTargetIso(proximo.fecha, proximo.hora)} />
-                </div>
-              ) : (
-                <p className="text-sm text-white/70">Todavía no hay fecha ni rival confirmados.</p>
-              )}
             </div>
-          </div>
+          ) : (
+            <div className="relative flex flex-1 flex-col px-6 pt-8">
+              <p className="text-xs font-semibold uppercase tracking-widest text-timba-gold-light">
+                Próximo partido
+              </p>
+              <p className="mt-1 text-sm text-white/70">
+                {proximo
+                  ? [
+                      proximo.torneo_id && nombreTorneo.get(proximo.torneo_id),
+                      proximo.condicion === "local" ? "Local" : "Visitante",
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")
+                  : (torneoActivo?.nombre ?? "Fecha a confirmar")}
+              </p>
+
+              <div className="my-auto flex flex-col gap-8 py-7">
+                <div className="flex items-center justify-center gap-7">
+                  <div className="flex w-24 flex-col items-center gap-2">
+                    <Image
+                      src="/escudo-card.webp"
+                      alt="Escudo La Timba FC"
+                      width={64}
+                      height={64}
+                      unoptimized
+                      className="rounded-full"
+                    />
+                    <span className="text-xs font-semibold uppercase text-white/80">La Timba</span>
+                  </div>
+                  <span className="text-sm text-white/50">vs.</span>
+                  <div className="flex w-24 flex-col items-center gap-2">
+                    {proximo ? (
+                      <EscudoRival
+                        nombre={proximo.rival}
+                        escudoUrl={buscarEscudoRival(escudosRivales, proximo.rival)}
+                        size={64}
+                        variant="dark"
+                      />
+                    ) : (
+                      <span className="flex h-16 w-16 items-center justify-center rounded-full border border-dashed border-white/40 text-2xl font-bold text-white/60">
+                        ?
+                      </span>
+                    )}
+                    <span className="text-xs font-semibold uppercase text-white/80">
+                      {proximo?.rival ?? "A confirmar"}
+                    </span>
+                  </div>
+                </div>
+
+                {proximo ? (
+                  <div className="flex justify-center">
+                    <Countdown targetIso={partidoTargetIso(proximo.fecha, proximo.hora)} />
+                  </div>
+                ) : (
+                  <p className="text-sm text-white/70">Todavía no hay fecha ni rival confirmados.</p>
+                )}
+              </div>
+            </div>
+          )}
 
           {proximo && (
             <div className="relative flex flex-wrap justify-center gap-x-6 gap-y-3 border-t border-white/10 px-6 py-5">

@@ -3,6 +3,7 @@ import { Desplegable } from "@/components/admin/Desplegable";
 import { buscarEscudoRival, getEscudosRivales, normalizarNombre } from "@/lib/escudos-rivales";
 import { formatFechaCorta, nombreCompleto } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
+import { sinEmpezar } from "@/lib/torneos";
 import type { Jugador, Partido, Torneo } from "@/types/database";
 
 type PartidoConCarga = Partido & {
@@ -47,7 +48,7 @@ export async function DatosFaltantes() {
     {
       titulo: "Torneos terminados sin tabla ni llaves",
       items: (torneos ?? [])
-        .filter((t) => t.nombre !== "Amistosos" && !torneosConPosiciones.has(t.id))
+        .filter((t) => t.nombre !== "Amistosos" && !sinEmpezar(t) && !torneosConPosiciones.has(t.id))
         .map((t) => ({ href: `/admin/torneos/${t.id}`, texto: t.nombre })),
     },
     {

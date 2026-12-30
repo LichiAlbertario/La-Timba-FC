@@ -1,3 +1,4 @@
+import { sinEmpezar } from "@/lib/torneos";
 import type { Torneo } from "@/types/database";
 import { FiltroSelect } from "./FiltroSelect";
 
@@ -9,7 +10,7 @@ export function TorneoFilter({ torneos, seleccionado }: { torneos: Torneo[]; sel
       valor={seleccionado}
       opciones={[
         { valor: "", texto: "Todos los torneos" },
-        ...torneos.map((t) => ({ valor: t.id, texto: t.nombre })),
+        ...torneos.filter((t) => !sinEmpezar(t)).map((t) => ({ valor: t.id, texto: t.nombre })),
       ]}
     />
   );
