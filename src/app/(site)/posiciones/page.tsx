@@ -77,8 +77,6 @@ export default async function PosicionesPage() {
       };
     })
     .filter(({ filas, cruces, campania }) => filas.length > 0 || cruces.length > 0 || campania.pj > 0);
-  // Si no hay torneo en juego, la ultima tabla se muestra abierta para no esconderla.
-  const ultimaTabla = actual ? undefined : finalizados.find(({ filas }) => filas.length > 0)?.torneo.id;
 
   return (
     <div>
@@ -114,7 +112,7 @@ export default async function PosicionesPage() {
             {finalizados.map(({ torneo, filas, cruces, campania }) => {
               const puesto = torneo.resultado_final ?? puestoDe(filas);
               return (
-                <details key={torneo.id} open={cruces.length > 0 || torneo.id === ultimaTabla} className={`${cardClass} group max-sm:px-4`}>
+                <details key={torneo.id} className={`${cardClass} group max-sm:px-4`}>
                   <summary className="flex cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
                     <span className="min-w-0">
                       <span className="block font-semibold text-timba-navy-dark">{torneo.nombre}</span>
