@@ -81,15 +81,22 @@ export function CuadroLlaves({ llaves, escudos }: { llaves: Llave[]; escudos: Ma
             <section key={ronda.nombre} className="flex w-52 shrink-0 flex-col md:w-auto md:min-w-0 md:flex-1">
               <h3 className={`${eyebrowClass} mb-2`}>{ronda.nombre}</h3>
               <div className="flex flex-1 flex-col">
-                {ronda.cruces.map((cruce, i) => (
-                  <div key={cruce.lugar} className="relative flex flex-1 items-center py-2">
+                {ronda.cruces.map((cruce, i) => cruce.peso > 0 && (
+                  <div
+                    key={cruce.lugar}
+                    className="relative flex flex-1 items-center py-2"
+                    style={{ flexGrow: cruce.peso }}
+                  >
                     {r > 0 && <span aria-hidden className="absolute -left-3 top-1/2 w-3 border-t border-black/15" />}
                     <Cruce cruce={cruce} escudos={escudos} />
                     {r < rondas.length - 1 && (
                       <span
                         aria-hidden
-                        className={`absolute -right-3 h-1/2 w-3 border-r border-black/15 ${
-                          i % 2 === 0 ? "top-1/2 border-t" : "bottom-1/2 border-b"
+                        className={`absolute -right-3 w-3 border-black/15 ${
+                          // Si el rival entro directo a la ronda siguiente no hay con quien unirse: va una linea recta.
+                          ronda.cruces[i % 2 === 0 ? i + 1 : i - 1].peso === 0
+                            ? "top-1/2 border-t"
+                            : `h-1/2 border-r ${i % 2 === 0 ? "top-1/2 border-t" : "bottom-1/2 border-b"}`
                         }`}
                       />
                     )}

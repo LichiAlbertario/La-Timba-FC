@@ -21,6 +21,8 @@ export interface CruceArmado {
   b: string | null;
   ganador: string | null;
   llave: Llave | undefined;
+  /** Cuantos cruces de la primera ronda desembocan en este. En 0 no se jugo: alguien entro directo mas adelante. */
+  peso: number;
 }
 
 /**
@@ -32,7 +34,7 @@ export function armarCuadro(llaves: Llave[]): { nombre: string; cruces: CruceArm
   if (desde === -1) return [];
 
   let anterior: CruceArmado[] = [];
-  return RONDAS.slice(desde).map(({ clave, nombre, cruces }) => {
+  const rondas = RONDAS.slice(desde).map(({ clave, nombre, cruces }) => {
     const armados = Array.from({ length: cruces }, (_, i): CruceArmado => {
       const llave = llaves.find((l) => l.ronda === clave && l.lugar === i + 1);
       const equipos = {
@@ -40,9 +42,27 @@ export function armarCuadro(llaves: Llave[]): { nombre: string; cruces: CruceArm
         b: llave?.equipo_b ?? anterior[i * 2 + 1]?.ganador ?? null,
       };
       const paso = ganadorDe(llave);
-      return { lugar: i + 1, ...equipos, ganador: paso && equipos[paso], llave };
+      return { lugar: i + 1, ...equipos, ganador: paso && equipos[paso], llave, peso: 1 };
     });
     anterior = armados;
     return { nombre, cruces: armados };
   });
+
+  // De la final hacia atras: si a un cruce le cargaron un equipo a mano y el cruce del que
+  // tendria que salir esta vacio, ese equipo entro directo y las rondas previas no existieron.
+  for (let r = rondas.length - 2; r >= 0; r--) {
+    rondas[r].cruces.forEach((cruce, i) => {
+      const siguiente = rondas[r + 1].cruces[Math.floor(i / 2)];
+      const entroDirecto = i % 2 === 0 ? siguiente.llave?.equipo_a : siguiente.llave?.equipo_b;
+      if (siguiente.peso === 0 || (entroDirecto && !cruce.llave && !cruce.a && !cruce.b)) cruce.peso = 0;
+    });
+  }
+  // Y de la primera ronda hacia adelante, cuanto lugar ocupa cada cruce en el cuadro.
+  for (let r = 1; r < rondas.length; r++) {
+    const previos = rondas[r - 1].cruces;
+    rondas[r].cruces.forEach((cruce, i) => {
+      if (cruce.peso > 0) cruce.peso = previos[i * 2].peso + previos[i * 2 + 1].peso || 1;
+    });
+  }
+  return rondas;
 }
