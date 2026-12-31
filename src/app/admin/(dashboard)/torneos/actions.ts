@@ -121,6 +121,29 @@ export async function eliminarCruce(torneoId: string, id: string) {
   redirect(conAviso(`/admin/torneos/${torneoId}`, error ? "eliminado-error" : "eliminado"));
 }
 
+/** Guarda un premio del torneo. Si ese premio ya estaba, cambia el jugador. */
+export async function guardarPremio(torneoId: string, formData: FormData) {
+  const ruta = `/admin/torneos/${torneoId}`;
+  const premio = String(formData.get("premio") ?? "").trim();
+  const jugador_id = String(formData.get("jugador_id") ?? "");
+  if (!premio || !jugador_id) redirect(conAviso(ruta, "premio-error"));
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("premios")
+    .upsert({ torneo_id: torneoId, premio, jugador_id }, { onConflict: "torneo_id,premio" })
+    .select("id");
+  revalidatePath("/", "layout");
+  redirect(conAviso(ruta, error || data.length === 0 ? "guardado-error" : "premio-guardado"));
+}
+
+export async function eliminarPremio(torneoId: string, id: string) {
+  const supabase = await createClient();
+  const { error } = await supabase.from("premios").delete().eq("id", id);
+  revalidatePath("/", "layout");
+  redirect(conAviso(`/admin/torneos/${torneoId}`, error ? "eliminado-error" : "eliminado"));
+}
+
 export async function deleteTorneo(formData: FormData) {
   const id = String(formData.get("id") ?? "");
   if (!id) return;

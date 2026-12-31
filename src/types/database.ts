@@ -119,6 +119,14 @@ export interface Llave {
   created_at: string;
 }
 
+/** Premio individual que el plantel le dio a un jugador en un torneo ("Mejor arquero"). */
+export interface Premio {
+  id: string;
+  torneo_id: string;
+  premio: string;
+  jugador: Pick<Jugador, "id" | "nombre" | "apellido">;
+}
+
 export interface InstagramPost {
   id: string;
   embed_code: string;

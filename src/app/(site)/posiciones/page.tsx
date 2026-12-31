@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ChevronDown } from "lucide-react";
-import { getLlaves, getResultados, getTablaPosiciones, getTorneos } from "@/lib/queries";
+import { getLlaves, getPremios, getResultados, getTablaPosiciones, getTorneos } from "@/lib/queries";
 import { CuadroLlaves } from "@/components/site/CuadroLlaves";
 import { PageHeader } from "@/components/site/PageHeader";
 import { TablaPosiciones } from "@/components/site/TablaPosiciones";
@@ -8,7 +8,8 @@ import { getEscudosRivales } from "@/lib/escudos-rivales";
 import { esLaTimba } from "@/lib/posiciones";
 import { cardClass } from "@/lib/site-ui";
 import { estadisticasEquipoDe } from "@/lib/stats";
-import type { TablaPosicionFila } from "@/types/database";
+import { nombreCompleto } from "@/lib/format";
+import type { Premio, TablaPosicionFila } from "@/types/database";
 
 export const metadata = { title: "Posiciones · La Timba FC" };
 
@@ -35,6 +36,28 @@ function Zonas({ filas }: { filas: TablaPosicionFila[] }) {
   ));
 }
 
+function Premios({ premios }: { premios: Premio[] }) {
+  return (
+    <div>
+      <p className="mb-3 text-sm font-semibold uppercase tracking-wide text-black/50">
+        Premios votados por el plantel
+      </p>
+      <dl className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+        {premios.map((p) => (
+          <div key={p.id} className="rounded-2xl bg-black/[0.025] px-3 py-2.5">
+            <dt className="text-xs text-black/50">{p.premio}</dt>
+            <dd className="mt-0.5 text-sm font-semibold text-timba-navy-dark">
+              <Link href={`/plantel/${p.jugador.id}`} className="hover:underline">
+                {nombreCompleto(p.jugador)}
+              </Link>
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  );
+}
+
 /** "1° de 11", mirando la zona en la que jugo La Timba. */
 function puestoDe(filas: TablaPosicionFila[]): string | null {
   const timba = filas.find((f) => esLaTimba(f.equipo_nombre));
@@ -44,16 +67,18 @@ function puestoDe(filas: TablaPosicionFila[]): string | null {
 }
 
 export default async function PosicionesPage() {
-  const [torneos, tablas, llaves, resultados, escudos] = await Promise.all([
+  const [torneos, tablas, llaves, resultados, escudos, premios] = await Promise.all([
     getTorneos(),
     getTablaPosiciones(),
     getLlaves(),
     getResultados(),
     getEscudosRivales(),
+    getPremios(),
   ]);
   const tablaPorTorneo = Map.groupBy(tablas, (f) => f.torneo_id);
   const llavesPorTorneo = Map.groupBy(llaves, (l) => l.torneo_id);
   const resultadosPorTorneo = Map.groupBy(resultados, (p) => p.torneo_id);
+  const premiosPorTorneo = Map.groupBy(premios, (p) => p.torneo_id);
 
   const actual = torneos.find((t) => t.activo);
   const filasActual = (actual && tablaPorTorneo.get(actual.id)) ?? [];
@@ -73,6 +98,7 @@ export default async function PosicionesPage() {
         // Una tabla terminada con todo en cero no es real: quedo guardada antes de que arranque el torneo.
         filas: guardadas.some((f) => f.pj > 0) ? guardadas : [],
         cruces: llavesPorTorneo.get(torneo.id) ?? [],
+        premiados: premiosPorTorneo.get(torneo.id) ?? [],
         campania: estadisticasEquipoDe(resultadosPorTorneo.get(torneo.id) ?? []),
       };
     })
@@ -109,7 +135,7 @@ export default async function PosicionesPage() {
             Torneos finalizados
           </h2>
           <div className="flex flex-col gap-3">
-            {finalizados.map(({ torneo, filas, cruces, campania }) => {
+            {finalizados.map(({ torneo, filas, cruces, premiados, campania }) => {
               const puesto = torneo.resultado_final ?? puestoDe(filas);
               return (
                 <details key={torneo.id} className={`${cardClass} group max-sm:px-4`}>
@@ -154,6 +180,7 @@ export default async function PosicionesPage() {
                         </dl>
                       </div>
                     )}
+                    {premiados.length > 0 && <Premios premios={premiados} />}
                     {campania.pj > 0 && (
                       <Link
                         href={`/resultados?torneo=${torneo.id}`}

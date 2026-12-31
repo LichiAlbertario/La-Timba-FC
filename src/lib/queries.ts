@@ -9,6 +9,7 @@ import type {
   Jugador,
   Llave,
   Partido,
+  Premio,
   Rival,
   TablaPosicionFila,
   Torneo,
@@ -229,6 +230,17 @@ export async function getTablaPosiciones(
 export async function getLlaves(): Promise<Llave[]> {
   const supabase = createPublicClient();
   const { data } = await supabase.from("llaves").select("*").order("lugar", { ascending: true }).throwOnError();
+  return data ?? [];
+}
+
+export async function getPremios(): Promise<Premio[]> {
+  const supabase = createPublicClient();
+  const { data } = await supabase
+    .from("premios")
+    .select("id, torneo_id, premio, jugador:jugadores(id, nombre, apellido)")
+    .order("created_at", { ascending: true })
+    .returns<Premio[]>()
+    .throwOnError();
   return data ?? [];
 }
 

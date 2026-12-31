@@ -1,13 +1,14 @@
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import type { Llave, Torneo } from "@/types/database";
-import { eliminarCruce, guardarCruce, guardarTabla, updateTorneo } from "../actions";
+import type { Jugador, Llave, Premio, Torneo } from "@/types/database";
+import { eliminarCruce, eliminarPremio, guardarCruce, guardarPremio, guardarTabla, updateTorneo } from "../actions";
 import { Aviso } from "@/components/admin/Aviso";
 import { ConfirmSubmitButton } from "@/components/admin/ConfirmSubmitButton";
 import { CruceForm } from "@/components/admin/CruceForm";
 import { Desplegable } from "@/components/admin/Desplegable";
 import { SubmitButton } from "@/components/admin/SubmitButton";
 import { cardClass, dangerButtonClass, inputClass, labelClass } from "@/lib/admin-ui";
+import { nombreCompleto } from "@/lib/format";
 import { RONDAS } from "@/lib/llaves";
 
 export default async function EditarTorneoPage({
@@ -20,9 +21,16 @@ export default async function EditarTorneoPage({
   const { id } = await params;
   const { aviso } = await searchParams;
   const supabase = await createClient();
-  const [{ data: torneo }, { data: llaves }] = await Promise.all([
+  const [{ data: torneo }, { data: llaves }, { data: premios }, { data: jugadores }] = await Promise.all([
     supabase.from("torneos").select("*").eq("id", id).maybeSingle<Torneo>(),
     supabase.from("llaves").select("*").eq("torneo_id", id).order("lugar").returns<Llave[]>(),
+    supabase
+      .from("premios")
+      .select("id, torneo_id, premio, jugador:jugadores(id, nombre, apellido)")
+      .eq("torneo_id", id)
+      .order("created_at")
+      .returns<Premio[]>(),
+    supabase.from("jugadores").select("*").order("apellido").returns<Jugador[]>(),
   ]);
 
   if (!torneo) notFound();
@@ -124,6 +132,41 @@ export default async function EditarTorneoPage({
         ))}
         <Desplegable titulo="Agregar un cruce">
           <CruceForm key={cruces.length} action={guardarCruce.bind(null, id)} />
+        </Desplegable>
+      </div>
+
+      <div className="flex flex-col gap-3">
+        <h2 className="font-semibold text-timba-navy-dark">Premios del plantel</h2>
+        {(premios ?? []).map((p) => (
+          <div key={p.id} className={`${cardClass} flex items-center justify-between gap-3`}>
+            <p className="min-w-0 text-sm text-black/60">
+              {p.premio}
+              <span className="block font-semibold text-timba-navy-dark">{nombreCompleto(p.jugador)}</span>
+            </p>
+            <form action={eliminarPremio.bind(null, id, p.id)}>
+              <ConfirmSubmitButton confirmMessage={`¿Eliminar "${p.premio}"?`} className={dangerButtonClass}>
+                Eliminar
+              </ConfirmSubmitButton>
+            </form>
+          </div>
+        ))}
+        <Desplegable titulo="Agregar un premio">
+          <form key={premios?.length} action={guardarPremio.bind(null, id)} className="flex flex-col gap-3">
+            <div className="flex flex-col gap-1">
+              <label className={labelClass} htmlFor="premio">Premio</label>
+              <input id="premio" name="premio" required placeholder="Mejor jugador" className={inputClass} />
+            </div>
+            <div className="flex flex-col gap-1">
+              <label className={labelClass} htmlFor="premio-jugador">Jugador</label>
+              <select id="premio-jugador" name="jugador_id" required defaultValue="" className={inputClass}>
+                <option value="" disabled>Elegí un jugador</option>
+                {(jugadores ?? []).map((j) => (
+                  <option key={j.id} value={j.id}>{nombreCompleto(j)}</option>
+                ))}
+              </select>
+            </div>
+            <SubmitButton>Guardar premio</SubmitButton>
+          </form>
         </Desplegable>
       </div>
     </div>

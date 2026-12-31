@@ -158,6 +158,15 @@ create table if not exists llaves (
   unique (torneo_id, ronda, lugar)
 );
 
+create table if not exists premios (
+  id uuid primary key default gen_random_uuid(),
+  torneo_id uuid not null references torneos(id) on delete cascade,
+  premio text not null,
+  jugador_id uuid not null references jugadores(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  unique (torneo_id, premio)
+);
+
 create table if not exists instagram_posts (
   id uuid primary key default gen_random_uuid(),
   embed_code text not null,
@@ -194,6 +203,7 @@ alter table formacion_jugadores enable row level security;
 alter table camisetas_escudos enable row level security;
 alter table tabla_posiciones enable row level security;
 alter table llaves enable row level security;
+alter table premios enable row level security;
 alter table instagram_posts enable row level security;
 
 do $$
@@ -204,7 +214,7 @@ begin
     select unnest(array[
       'torneos', 'jugadores', 'rivales', 'partidos', 'eventos_partido',
       'formaciones', 'formacion_jugadores', 'camisetas_escudos',
-      'tabla_posiciones', 'llaves', 'instagram_posts'
+      'tabla_posiciones', 'llaves', 'premios', 'instagram_posts'
     ])
   loop
     execute format('drop policy if exists "lectura_publica" on %I;', t);

@@ -27,6 +27,8 @@ export const AVISOS = {
     texto:
       "No se guardó el cruce: poné al menos un equipo, los goles de los dos (o de ninguno), penales solo si empataron, y un lugar que exista en esa ronda.",
   },
+  "premio-guardado": { ok: true, texto: "Premio guardado con éxito." },
+  "premio-error": { ok: false, texto: "No se guardó el premio: escribí el nombre y elegí un jugador." },
   guardado: { ok: true, texto: "Cambios guardados con éxito." },
   "guardado-jugado": {
     ok: true,
